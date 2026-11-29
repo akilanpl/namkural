@@ -134,3 +134,21 @@ across people without stronger attribution.
 The unchanged Phase 3 provider tests include superseded assertions about
 key-only activation, sending registry candidates, and retrying after a
 provider failure or schema rejection. The v1 tests exercise the new contract.
+
+### Care Companion v1
+
+The existing follow-up table is the only timeline. On legacy databases an
+in-transaction copy retains the existing IDs, visits, beneficiaries, due
+dates and reminders while allowing standalone and referral-linked tasks.
+Task changes record before and after snapshots. A referral's original source
+and expected date survive rescheduling and attendance reporting.
+
+The kit starts empty. A local item has a unit and may have a threshold,
+batch and expiry. Movements update stock through the ledger and require
+explicit approval. Adjustments and discards retain a reason. These features
+record administrative facts and do not generate clinical schedules or advice.
+
+The existing complete-utterance pipeline sends a finalized turn to the
+deterministic care router before optional Groq. Matched commands never
+go to Groq. The same microphone and typed Demo can answer clarification and
+confirm a care draft. No capture or synthesis configuration was changed.

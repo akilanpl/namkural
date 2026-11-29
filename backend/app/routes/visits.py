@@ -13,6 +13,7 @@ from ..models import (
     FOLLOW_UP_ACTIVITIES, Activity, Category, DangerSign, Language, Place, Service, VisitRequest,
 )
 from ..reminders import compute_reminders
+from .care import reported_clinician
 
 router = APIRouter()
 
@@ -81,7 +82,7 @@ def resolve_visit(conn, payload: VisitRequest):
 
 
 def saved_response(conn: sqlite3.Connection, visit, duplicate: bool) -> JSONResponse:
-    followup = conn.execute("SELECT * FROM followups WHERE visit_id = ?", (visit["id"],)).fetchone()
+    followup = conn.execute("SELECT id, visit_id, beneficiary_id, due_date, place, status, reminder_times, done_at FROM followups WHERE visit_id = ?", (visit["id"],)).fetchone()
     return JSONResponse(
         status_code=200 if duplicate else 201,
         content={"duplicate": duplicate, "visit": row_dict(visit), "followup": row_dict(followup)},
@@ -138,12 +139,21 @@ def insert_visit(conn, payload: VisitRequest, visit_date: date, category: str, n
          payload.transcript, payload.language, now.isoformat()),
     ).lastrowid
 
+    referral_id = None
+    if payload.activity == "referral" and payload.next_visit_place:
+        clinician = reported_clinician(payload.transcript)
+        referral_id = conn.execute(
+            """INSERT INTO referrals (visit_id, beneficiary_id, destination, referred_on, expected_on, clinician, source, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (visit_id, person_id, payload.next_visit_place, visit_date.isoformat(), due_text, clinician,
+             "clinician_reported" if clinician else "worker_observed", now.isoformat()),
+        ).lastrowid
     if due is not None:
         conn.execute(
-            """INSERT INTO followups (visit_id, beneficiary_id, due_date, place, reminder_times)
-               VALUES (?, ?, ?, ?, ?)""",
+            """INSERT INTO followups (visit_id, beneficiary_id, due_date, place, reminder_times, referral_id)
+               VALUES (?, ?, ?, ?, ?, ?)""",
             (visit_id, person_id, due_text, payload.next_visit_place,
-             json.dumps(compute_reminders(due, now))),
+             json.dumps(compute_reminders(due, now)), referral_id),
         )
     if payload.gestation_or_age_months is not None:
         conn.execute(

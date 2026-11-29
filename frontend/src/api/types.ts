@@ -1,3 +1,5 @@
+import type { CareDraft, Programme } from './care'
+
 export type Lang = 'ta' | 'hi' | 'en'
 export type Category = 'pregnant' | 'newborn' | 'child' | 'tb' | 'other'
 export type Activity = 'anc_visit' | 'immunisation' | 'follow_up' | 'awareness' | 'referral'
@@ -37,12 +39,13 @@ export interface Interpretation {
   engine: 'rules' | 'rules+groq'
   warnings: string[]
   today: string
-  intent: 'record_visit' | 'answer' | 'confirm_yes' | 'confirm_no' | 'command' | 'unknown'
+  intent: 'record_visit' | 'answer' | 'confirm_yes' | 'confirm_no' | 'command' | 'care_action' | 'unknown'
   command: Command | null
   correction_field: Field | null
   answered: boolean
   confirmation_token?: string
   confirmation_error?: NonNullable<ValidationBody['error']>
+  care?: CareDraft
   llm?: { used: boolean; model: string | null; latency_ms: number | null; fallback_reason: string | null }
 }
 
@@ -65,8 +68,10 @@ type Followup = {
   id: number; visit_id: number; beneficiary_id: number; due_date: string; place: Place | null
   status: 'open' | 'done'; reminder_times: string[]
 }
-export type FollowupItem = Followup & {
-  beneficiary_name: string; activity: Activity; bucket: 'overdue' | 'due_today' | 'upcoming' | 'done'; danger_signs: Danger[]
+export type FollowupItem = Omit<Followup, 'visit_id' | 'status'> & {
+  visit_id: number | null; status: 'open' | 'done' | 'cancelled'
+  beneficiary_name: string; husband_name?: string | null; referral_id?: number | null; programme?: Programme
+  activity: Activity; bucket: 'overdue' | 'due_today' | 'upcoming' | 'done' | 'cancelled'; danger_signs: Danger[]
 }
 export type SaveResult = {
   duplicate: boolean

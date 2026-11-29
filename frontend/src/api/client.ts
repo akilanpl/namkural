@@ -20,7 +20,8 @@ export const api = {
   health: () => request<Health>('health'),
   beneficiaries: () => request<Beneficiary[]>('beneficiaries'),
   followups: () => request<FollowupItem[]>('followups?status=open'),
+  timeline: () => request<FollowupItem[]>('followups'),
   interpret: (transcript: string, language: Lang, context?: Context, explicitIdentity?: boolean, signal?: AbortSignal, corrected?: boolean) =>
-    request<Interpretation>('interpret', { transcript, language, context, explicit_identity: explicitIdentity, transcript_corrected: corrected }, signal),
+    request<Interpretation>('interpret', { transcript, language, context, explicit_identity: explicitIdentity, transcript_corrected: corrected, care_actions: explicitIdentity }, signal),
   save: (payload: SavePayload) => request<SaveResult>('visits', payload),
 }

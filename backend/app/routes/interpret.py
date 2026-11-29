@@ -9,6 +9,7 @@ from ..db import list_beneficiaries, request_connection
 from ..dialogue import interpret_turn
 from ..models import DialogueContext, InterpretRequest
 from .visits import resolve_visit, validate
+from .care import voice_action
 from ..numbers import normalize
 from ..providers.groq_llm import meta, propose
 from ..providers.grounding import merge_structured
@@ -58,6 +59,11 @@ async def interpret(payload: InterpretRequest, request: Request, response: Respo
     today, _ = request_clock(clock, payload.today)
     with request_connection(request) as conn:
         people = list_beneficiaries(conn)
+        preview = voice_action(conn, payload.transcript, today, people) if payload.care_actions and payload.context is None else None
+    if preview:
+        return {"intent": "care_action", "care": preview, "drafts": [], "warnings": [],
+                "engine": "rules", "today": today, "command": None, "correction_field": None,
+                "answered": False, "llm": meta(fallback_reason="skipped")}
     result = interpret_turn(payload.transcript, payload.language, people, today, payload.context, explicit_identity=payload.explicit_identity)
     if payload.context is None and payload.transcript_corrected:
         for draft in result.drafts:

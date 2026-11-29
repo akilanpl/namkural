@@ -1,3 +1,6 @@
+import { careApi } from '../api/care'
+import type { CareDraft } from '../api/care'
+import { careStrings, careSummary } from '../i18n/care'
 import { api, ApiError } from '../api/client'
 import type { FollowupItem, Health, Lang } from '../api/types'
 import { beep, primeBeep } from '../voice/beep'
@@ -29,11 +32,14 @@ export interface Snapshot {
   providers: ReturnType<typeof chooseProviders>
   engine: 'rules' | 'rules+groq' | null
   groqFallback: boolean
+  care: CareDraft | null
+  careBusy: boolean
+  careResult: 'saved' | 'error' | 'insufficient' | null
 }
 
 export function canChangeVoiceEngine(snapshot: Snapshot): boolean {
   return !snapshot.listening && !snapshot.processingAudio && !snapshot.extracting && !snapshot.speaking
-    && snapshot.state.phase !== 'interpreting' && snapshot.state.phase !== 'saving'
+    && !snapshot.careBusy && snapshot.state.phase !== 'interpreting' && snapshot.state.phase !== 'saving'
 }
 
 function loadLang(): Lang {
@@ -80,7 +86,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
     }
   }
   let snapshot: Snapshot = { state: { ...initialState(loadLang()), manualTurns: completeTurns }, health: null, followups: null,
-    listening: false, processingAudio: false, speaking: false, extracting: false, recording: null, silenceMs: AUTO_STOP_SILENCE_MS, level: null, line: null, preference, providers: select(null), engine: null, groqFallback: false }
+    listening: false, processingAudio: false, speaking: false, extracting: false, recording: null, silenceMs: AUTO_STOP_SILENCE_MS, level: null, line: null, preference, providers: select(null), engine: null, groqFallback: false, care: null, careBusy: false, careResult: null }
   const listeners = new Set<() => void>()
   let gap: ReturnType<typeof setTimeout>
   let startRecognition: ReturnType<typeof setTimeout> | undefined
@@ -133,6 +139,43 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
 
   function refreshFollowups() {
     void api.followups().then(followups => update({ followups })).catch(() => {})
+  }
+
+  function showCare(draft: CareDraft) {
+    update({ care: draft, careResult: null })
+    const lang = snapshot.state.lang
+    const t = careStrings[lang]
+    const line = draft.field === 'task' && !draft.choices.length ? t.noTask
+      : draft.field ? t[draft.field] : careSummary(draft, lang)
+    run({ type: 'speak', lines: [line], afterSpeak: 'none' })
+  }
+
+  async function careAnswer(answer: { text?: string; choice?: number; approved?: boolean }) {
+    const draft = snapshot.care
+    if (!draft || snapshot.careBusy || snapshot.speaking) return
+    const yes = /^(yes|ஆமாம்|ஆம்|हाँ|haan)[.!।\s]*$/iu
+    const no = /^(no|cancel|இல்லை|ரத்து|नहीं)[.!।\s]*$/iu
+    const text = answer.text?.trim() ?? ''
+    if (no.test(text)) {
+      update({ care: null, careResult: null })
+      return
+    }
+    update({ careBusy: true, careResult: null })
+    try {
+      if (draft.field) {
+        showCare(await careApi.resolve(draft, answer))
+      } else if (answer.approved || yes.test(text)) {
+        await careApi.save(draft.action)
+        update({ care: null, careResult: 'saved' })
+        refreshFollowups()
+      } else {
+        showCare(draft)
+      }
+    } catch (error) {
+      update({ careResult: error instanceof Error && error.message === 'insufficient_stock' ? 'insufficient' : 'error' })
+    } finally {
+      update({ careBusy: false })
+    }
   }
 
   function run(effect: Effect, forceBuiltin = false) {
@@ -220,6 +263,11 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
         break
       }
       case 'interpret': {
+        if (completeTurns && snapshot.care && !effect.context) {
+          dispatch({ type: 'CANCEL_AUDIO' })
+          void careAnswer({ text: effect.transcript })
+          break
+        }
         const request = ++interpretation
         if (completeTurns) {
           extraction = new AbortController()
@@ -233,6 +281,11 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
           if (request === interpretation && !extraction?.signal.aborted) {
             extraction = undefined
             update({ extracting: false })
+            if (response.care && completeTurns) {
+              dispatch({ type: 'CANCEL_AUDIO' })
+              showCare(response.care)
+              return
+            }
             if (!effect.context) update({ engine: response.engine, groqFallback:
               snapshot.providers.llmLabel === 'groq' && Boolean(response.llm?.fallback_reason) && !response.llm?.used })
             dispatch({ type: 'INTERPRETED', response })
@@ -296,7 +349,15 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
       microphoneStarted = false
       dispatch({ type: 'CANCEL_AUDIO' })
     },
+    careAnswer,
+    refreshFollowups,
+    clearCare() {
+      if (snapshot.careBusy) return
+      stopAudio()
+      update({ care: null, careResult: null })
+    },
     mic() {
+      if (snapshot.careBusy) return
       if (completeTurns) {
         if (snapshot.listening || snapshot.processingAudio || snapshot.speaking || snapshot.extracting) return
         if (snapshot.preference === 'cloud' && !snapshot.health?.keys.sarvam) {

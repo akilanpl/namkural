@@ -104,3 +104,4 @@ class InterpretRequest(BaseModel):
     context: DialogueContext | None = None
     explicit_identity: bool = False
     transcript_corrected: bool = False
+    care_actions: bool = False

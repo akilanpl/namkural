@@ -234,3 +234,22 @@ The per-IP bucket is shared across upstream requests. The first forwarded IP tak
 Voice Core drafts may include `beneficiary_mention` and `field_evidence`
 (normalized snippets supporting extracted fields). These aid review and do
 not grant confirmation or authorization. A mention may remain unresolved.
+
+## Care Companion v1
+
+- `GET /api/followups` is the shared list for visit-linked, standalone and
+  referral follow-ups. Standalone work has a null visit ID. A row can be
+  cancelled. Optional programme labels organize stored work and never
+  generate a schedule.
+- `GET /api/care/referrals` returns referral records and any linked task date.
+  The originally reported expected date and original source are preserved.
+- `GET /api/care/kit` reports ledger-derived balances and threshold warnings.
+  `GET /api/care/kit/{id}/movements` returns the audit history for the item.
+- `POST /api/interpret` accepts optional `care_actions: true` on a finalized
+  turn. A recognized administrative command returns a draft and any missing
+  field. `POST /api/care/resolve` resolves that field using register and
+  pending-record IDs. Neither route writes.
+- `POST /api/care/confirm` accepts the reviewed action and explicit
+  approval. `POST /api/care/actions` writes the action using the returned
+  token. Repeated identical idempotency keys return the original entity ID.
+  Tokens bind the requested action to the current record and IST date.

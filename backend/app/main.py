@@ -13,10 +13,10 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import IST, enabled
 from .confirmation import ConfirmationError, Confirmations
-from .db import connect
+from .db import connect, migrate_followups
 from .providers.limits import CloudError, CloudLimits, error_response
 from .providers.tts_cache import TtsCache
-from .routes import beneficiaries, followups, health, interpret, stt, tts, visits
+from .routes import care, beneficiaries, followups, health, interpret, stt, tts, visits
 from .seed import seed
 
 SCHEMA = Path(__file__).with_name("schema.sql")
@@ -37,10 +37,11 @@ def create_app(data_dir: str | Path | None = None, seed_today: date | None = Non
             conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(
                 "BEGIN IMMEDIATE;\n"
-                + ("DROP TABLE IF EXISTS followups; DROP TABLE IF EXISTS visits; "
+                + ("DROP TABLE IF EXISTS followups; DROP TABLE IF EXISTS referrals; DROP TABLE IF EXISTS visits; "
                    "DROP TABLE IF EXISTS beneficiaries;\n" if enabled("RESEED_ON_START") else "")
                 + SCHEMA.read_text(encoding="utf-8")
             )
+            migrate_followups(conn)
             seed(conn, seed_today or datetime.now(IST).date())
         async with httpx.AsyncClient(trust_env=False) as outbound:
             application.state.outbound_client = outbound
@@ -88,7 +89,7 @@ def create_app(data_dir: str | Path | None = None, seed_today: date | None = Non
             content={"detail": [{"loc": item["loc"], "msg": item["msg"], "type": item["type"]} for item in details]},
         )
 
-    for module in (health, beneficiaries, interpret, visits, followups, stt, tts):
+    for module in (health, beneficiaries, interpret, visits, followups, stt, tts, care):
         application.include_router(module.router, prefix="/api")
 
     if Path("static").is_dir():

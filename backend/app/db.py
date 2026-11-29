@@ -35,3 +35,27 @@ def row_dict(row: sqlite3.Row | None):
 
 def list_beneficiaries(conn: sqlite3.Connection) -> list[dict]:
     return [row_dict(row) for row in conn.execute("SELECT * FROM beneficiaries ORDER BY id")]
+
+
+def migrate_followups(conn: sqlite3.Connection):
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(followups)")}
+    if "referral_id" in columns:
+        return
+    # The legacy visit FK is mandatory and its status check excludes cancellation.
+    # Rebuild in the startup transaction so existing rows and IDs survive intact.
+    conn.execute("ALTER TABLE followups RENAME TO followups_previous")
+    conn.execute("""CREATE TABLE followups (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        visit_id INTEGER REFERENCES visits(id),
+        beneficiary_id INTEGER NOT NULL REFERENCES beneficiaries(id),
+        due_date TEXT NOT NULL,
+        place TEXT,
+        status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','done','cancelled')),
+        reminder_times TEXT NOT NULL DEFAULT '[]',
+        done_at TEXT,
+        referral_id INTEGER UNIQUE REFERENCES referrals(id),
+        programme TEXT
+    )""")
+    fields = "id, visit_id, beneficiary_id, due_date, place, status, reminder_times, done_at"
+    conn.execute(f"INSERT INTO followups ({fields}) SELECT {fields} FROM followups_previous")
+    conn.execute("DROP TABLE followups_previous")

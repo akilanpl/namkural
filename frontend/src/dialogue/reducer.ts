@@ -223,6 +223,7 @@ export function reduce(state: State, event: Event): Transition {
             default: return result(restored)
           }
         }
+        case 'care_action': return result(next)
         case 'unknown': return failed(next)
       }
     }

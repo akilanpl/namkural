@@ -29,13 +29,62 @@ CREATE TABLE IF NOT EXISTS visits (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS referrals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    visit_id INTEGER UNIQUE REFERENCES visits(id),
+    beneficiary_id INTEGER NOT NULL REFERENCES beneficiaries(id),
+    destination TEXT NOT NULL,
+    referred_on TEXT NOT NULL,
+    expected_on TEXT,
+    clinician TEXT,
+    source TEXT NOT NULL,
+    attendance_source TEXT,
+    note TEXT,
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending','attended','not_attended','cancelled','unknown')),
+    updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS followups (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    visit_id INTEGER NOT NULL REFERENCES visits(id),
+    visit_id INTEGER REFERENCES visits(id),
     beneficiary_id INTEGER NOT NULL REFERENCES beneficiaries(id),
     due_date TEXT NOT NULL,
     place TEXT,
-    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','done')),
+    status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','done','cancelled')),
     reminder_times TEXT NOT NULL DEFAULT '[]',
-    done_at TEXT
+    done_at TEXT,
+    referral_id INTEGER UNIQUE REFERENCES referrals(id),
+    programme TEXT
+);
+
+CREATE TABLE IF NOT EXISTS care_events (
+    id INTEGER PRIMARY KEY,
+    idempotency_key TEXT NOT NULL UNIQUE,
+    fingerprint TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    entity_id INTEGER NOT NULL,
+    before_state TEXT,
+    after_state TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS kit_items (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL COLLATE NOCASE,
+    unit TEXT NOT NULL COLLATE NOCASE,
+    threshold INTEGER CHECK (threshold >= 0),
+    batch TEXT NOT NULL DEFAULT '',
+    expires_on TEXT,
+    UNIQUE (name, unit, batch)
+);
+
+CREATE TABLE IF NOT EXISTS stock_movements (
+    id INTEGER PRIMARY KEY,
+    item_id INTEGER NOT NULL REFERENCES kit_items(id),
+    event_id INTEGER NOT NULL UNIQUE REFERENCES care_events(id),
+    kind TEXT NOT NULL CHECK (kind IN ('received','issued','adjusted','discarded')),
+    quantity INTEGER NOT NULL CHECK (quantity != 0),
+    moved_on TEXT NOT NULL,
+    note TEXT
 );
