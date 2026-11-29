@@ -8,6 +8,7 @@ import { TranscriptReview } from '../components/TranscriptReview'
 import { Waveform } from '../components/Waveform'
 import { createVoiceCoreController } from '../dialogue/controller'
 import { initialState } from '../dialogue/reducer'
+import { strings } from "../i18n/strings"
 
 const state = initialState('en')
 const snapshot = { ...createVoiceCoreController().getSnapshot(), state }
@@ -52,4 +53,8 @@ it('shows the actual transcript with a labelled correction field', () => {
   expect(html).toContain('What you said')
   expect(html).toContain('Lakshmi visited the PHC.')
   expect(html).toContain('aria-label="Corrected visit text"')
+})
+
+it('uses Tamil feedback when a saved visit has no follow-up', () => {
+  expect(strings.ta.noFollowup).toBe('தொடர் வருகை எதுவும் திட்டமிடப்படவில்லை')
 })

@@ -83,6 +83,7 @@ export const strings = {
     reviewVisit: 'பதிவைச் சரிபார்க்கவும்', reviewHint: 'நீங்கள் கூறிய விவரங்கள் சரியாக உள்ளதா?',
     saveVisit: 'ஆம், சேமிக்கவும்', correctVisit: 'திருத்த வேண்டும்',
     savedHeading: 'பதிவு வெற்றிகரமாகச் சேமிக்கப்பட்டது', viewWork: 'தொடர்புடைய பணிகளைப் பார்க்கவும்',
+    noFollowup: 'தொடர் வருகை எதுவும் திட்டமிடப்படவில்லை',
     remindersHeading: 'நினைவூட்டல்கள்', correctedLabel: 'பேச்சு உரை திருத்தப்பட்டது',
     settings: 'அமைப்புகள்', home: 'முகப்பு', demo: 'மாதிரி', send: 'அனுப்பு',
     dueToday: 'இன்றைய பணிகள்: {n}', overdue: 'காலம் கடந்தவை: {n}', session: 'இப்போது சேமித்தவை: {n}',
