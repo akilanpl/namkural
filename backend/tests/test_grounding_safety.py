@@ -6,6 +6,7 @@ from app.providers.grounding import merge
 from conftest import TODAY
 from test_cloud_llm import ask, enable, reply
 from test_cloud_stt import stub
+from test_groq_structured_v1 import candidate
 
 
 @pytest.mark.parametrize(("text", "expected"), [
@@ -32,17 +33,17 @@ def test_deterministic_danger_signs(text, expected):
 
 def test_groq_cannot_restore_negated_bleeding(client, monkeypatch):
     enable(monkeypatch)
-    stub(client, lambda _: reply({"beneficiary_id": 8, "danger_signs": ["bleeding"],
-                                 "evidence": {"danger_signs": "no bleeding"}}))
+    stub(client, lambda _: reply(candidate(beneficiary_id=8, danger_signs=["bleeding"],
+                                           evidence={"danger_signs": "no bleeding"})))
     result = ask(client, "Sunita has no bleeding.")
-    assert result["llm"]["used"] and result["engine"] == "rules"
+    assert not result["llm"]["used"] and result["engine"] == "rules"
+    assert result["llm"]["fallback_reason"] == "invalid_schema"
     assert result["drafts"][0]["danger_signs"] == []
 
 
 def test_lunch_cannot_support_referral(client, monkeypatch):
     enable(monkeypatch)
-    stub(client, lambda _: reply({"beneficiary_id": 8, "activity": "referral",
-                                 "evidence": {"activity": "lunch"}}))
+    stub(client, lambda _: reply(candidate(activity="referral", evidence={"activity": "lunch"})))
     result = ask(client, "Sunita mentioned lunch.")
     assert result["llm"]["used"] and result["engine"] == "rules"
     assert result["drafts"][0]["activity"] is None

@@ -8,6 +8,7 @@ from app.dialogue import interpret_turn
 from app.providers.grounding import merge
 from conftest import TODAY, UTTERANCES
 from test_cloud_stt import stub
+from test_groq_structured_v1 import candidate
 
 BASE = "Visited Sunita. She is three months pregnant. Talked with the family. Booked Friday."
 KEY = "secret-test-value"
@@ -25,6 +26,7 @@ def ask(client, text=BASE, **extra):
 
 
 def enable(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
     monkeypatch.setenv("GROQ_API_KEY", KEY)
 
 
@@ -45,21 +47,24 @@ def test_l01_no_key(client, monkeypatch):
 def test_l02_to_l06(client, monkeypatch, proposal, field, expected, changed):
     enable(monkeypatch)
 
+    valid = proposal.get("activity") != "invented"
+
     def handler(request):
         assert request.headers["authorization"] == f"Bearer {KEY}"
         payload = json.loads(request.content)
         assert payload["model"] == "openai/gpt-oss-120b"
         assert payload["temperature"] == 0 and payload["reasoning_effort"] == "low"
-        assert payload["max_completion_tokens"] == 700
+        assert payload["max_completion_tokens"] == 1200
         schema = payload["response_format"]["json_schema"]
         assert schema["strict"] and schema["schema"]["additionalProperties"] is False
         user = json.loads(payload["messages"][1]["content"])
-        assert user["transcript"] == BASE and user["weekday"] == "Wednesday" and len(user["candidates"]) == 8
-        return reply(proposal)
+        assert user == {"transcript": BASE, "language_hint": "en"}
+        return reply(candidate(**proposal))
 
     stub(client, handler)
     result = ask(client)
-    assert result["llm"]["used"]
+    assert result["llm"]["used"] is valid
+    assert result["llm"]["fallback_reason"] == ("no_grounded_enrichment" if valid else "invalid_schema")
     assert result["engine"] == ("rules+groq" if changed else "rules")
     assert result["drafts"][0][field] == expected
     if changed:
@@ -68,10 +73,11 @@ def test_l02_to_l06(client, monkeypatch, proposal, field, expected, changed):
 
 def test_l07_preserves_only_rules_danger_signs(client, monkeypatch):
     enable(monkeypatch)
-    stub(client, lambda _: reply({"danger_signs": ["convulsions"], "evidence": {"danger_signs": "whole body shook"}}))
+    stub(client, lambda _: reply(candidate(danger_signs=["convulsions"], evidence={"danger_signs": "whole body shook"})))
     result = ask(client, "Sunita has bleeding; her whole body shook")
     assert result["drafts"][0]["danger_signs"] == ["bleeding"]
-    assert result["engine"] == "rules" and result["llm"]["used"]
+    assert result["engine"] == "rules" and not result["llm"]["used"]
+    assert result["llm"]["fallback_reason"] == "invalid_schema"
 
 
 @pytest.mark.parametrize(("upstream", "reason"), [(None, "timeout"), (429, "rate_limited"), (200, "invalid_json")])
@@ -88,10 +94,10 @@ def test_l08_to_l10_fallback(client, monkeypatch, upstream, reason):
     stub(client, handler)
     result = ask(client)
     assert result["engine"] == "rules" and result["llm"]["fallback_reason"] == reason
-    assert models == ["openai/gpt-oss-120b"] + (["openai/gpt-oss-20b"] if upstream != 200 else [])
+    assert models == ["openai/gpt-oss-120b"]
 
 
-def test_l11_schema_retry(client, monkeypatch):
+def test_l11_schema_rejection_stays_strict(client, monkeypatch):
     enable(monkeypatch)
     formats = []
 
@@ -103,9 +109,9 @@ def test_l11_schema_retry(client, monkeypatch):
 
     stub(client, handler)
     result = ask(client)
-    assert result["engine"] == "rules" and result["llm"]["used"]
-    assert result["llm"]["fallback_reason"] is None
-    assert formats == ["json_schema", "json_object"]
+    assert result["engine"] == "rules" and not result["llm"]["used"]
+    assert result["llm"]["fallback_reason"] == "request_rejected"
+    assert formats == ["json_schema"]
 
 
 def test_l12_dates_and_l13_unknown_beneficiary(people):
@@ -153,4 +159,5 @@ def test_l18_hallucinated_third_beneficiary_is_not_created(client, monkeypatch):
     stub(client, lambda _: reply({}, {}, {"beneficiary_id": 8, "beneficiary_mention": "Sunita",
                                          "activity": "referral", "evidence": {"activity": "made up"}}))
     result = ask(client, "Kavitha follow-up tomorrow. Then Priya BCG on Monday.")
+    assert result["llm"]["fallback_reason"] == "invalid_schema"
     assert [draft["beneficiary_id"] for draft in result["drafts"]] == [6, 3]

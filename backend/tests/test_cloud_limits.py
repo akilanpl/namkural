@@ -8,6 +8,7 @@ from test_cloud_stt import stub, upload
 def test_shared_limits(client, monkeypatch, setting, reason):
     monkeypatch.setenv("SARVAM_API_KEY", "test")
     monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
     monkeypatch.setenv(setting, "1")
     calls = []
 
