@@ -4,6 +4,8 @@ from contextlib import asynccontextmanager
 from datetime import date, datetime
 from pathlib import Path
 
+import httpx
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -11,7 +13,9 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import IST, enabled
 from .db import connect
-from .routes import beneficiaries, followups, health, interpret, visits
+from .providers.limits import CloudError, CloudLimits, error_response
+from .providers.tts_cache import TtsCache
+from .routes import beneficiaries, followups, health, interpret, stt, tts, visits
 from .seed import seed
 
 SCHEMA = Path(__file__).with_name("schema.sql")
@@ -34,10 +38,18 @@ def create_app(data_dir: str | Path | None = None, seed_today: date | None = Non
                 + SCHEMA.read_text(encoding="utf-8")
             )
             seed(conn, seed_today or datetime.now(IST).date())
-        yield
+        async with httpx.AsyncClient(trust_env=False) as outbound:
+            application.state.outbound_client = outbound
+            yield
 
     application = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     application.state.db_path = db_path
+    application.state.cloud_limits = CloudLimits()
+    application.state.tts_cache = TtsCache(directory / "tts_cache")
+
+    @application.exception_handler(CloudError)
+    async def handle_cloud_error(_request: Request, error: CloudError):
+        return error_response(error)
 
     @application.middleware("http")
     async def log_request(request: Request, call_next):
@@ -67,7 +79,7 @@ def create_app(data_dir: str | Path | None = None, seed_today: date | None = Non
             content={"detail": [{"loc": item["loc"], "msg": item["msg"], "type": item["type"]} for item in details]},
         )
 
-    for module in (health, beneficiaries, interpret, visits, followups):
+    for module in (health, beneficiaries, interpret, visits, followups, stt, tts):
         application.include_router(module.router, prefix="/api")
 
     if Path("static").is_dir():

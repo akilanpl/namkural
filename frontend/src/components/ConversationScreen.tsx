@@ -10,7 +10,7 @@ import { SpeechBubble } from './SpeechBubble'
 import { Waveform } from './Waveform'
 
 export function ConversationScreen({ snapshot, dispatch, onMic }: { snapshot: Snapshot; dispatch(event: Event): void; onMic(): void }) {
-  const { state, listening, line, level } = snapshot
+  const { state, listening, line, level, engine } = snapshot
   const t = strings[state.lang]
   const draft = state.queue[0]
   const busy = state.phase === 'interpreting' || state.phase === 'saving'
@@ -22,6 +22,7 @@ export function ConversationScreen({ snapshot, dispatch, onMic }: { snapshot: Sn
       <FieldCards draft={draft} lang={state.lang} people={state.beneficiaries} />
     </>}
     {(state.interim || state.heard) && <p className="break-words text-sm text-slate-700">{t.heardLabel}: {state.interim || state.heard}</p>}
+    {engine && <p className="text-sm text-slate-600">{format(t.understandingStatus, { engine })}</p>}
     <Chips state={state} dispatch={dispatch} />
     {state.phase === 'confirming' && <div className="grid grid-cols-2 gap-2">
       <button type="button" onClick={() => dispatch({ type: 'TAP_YES' })} className="rounded-xl bg-[#0F766E] px-3 text-lg font-bold text-white">

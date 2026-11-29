@@ -12,9 +12,17 @@ services:
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
       SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-saaras:v4}
-      SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-bulbul:v4-flash}
+      SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-bulbul:v3}
       RESEED_ON_START: ${RESEED_ON_START:-false}
       ALLOW_TIME_OVERRIDE: ${ALLOW_TIME_OVERRIDE:-false}
+      GROQ_FALLBACK_MODEL: ${GROQ_FALLBACK_MODEL:-openai/gpt-oss-20b}
+      SARVAM_TTS_SPEAKER: ${SARVAM_TTS_SPEAKER:-ritu}
+      SARVAM_TTS_PACE: ${SARVAM_TTS_PACE:-0.95}
+      CLOUD_RATE_PER_MIN: ${CLOUD_RATE_PER_MIN:-30}
+      CLOUD_DAILY_CAP: ${CLOUD_DAILY_CAP:-400}
+      STT_TIMEOUT_S: ${STT_TIMEOUT_S:-15}
+      TTS_TIMEOUT_S: ${TTS_TIMEOUT_S:-15}
+      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-6}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).close()"]
       interval: 10s

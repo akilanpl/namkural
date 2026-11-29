@@ -134,6 +134,7 @@ export function reduce(state: State, event: Event): Transition {
         demoOpen: true, chips: Boolean(state.asking), afterSpeak: 'none' })
     }
     case 'STT_ERROR': {
+      if (event.code === 'cloud') return result(state)
       if (event.code === 'other') return failed(state)
       const notice = event.code === 'network' || event.code === 'unsupported' ? event.code : 'micDenied'
       return result({ ...state, notice, demoOpen: true, afterSpeak: 'none', interim: '',

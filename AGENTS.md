@@ -15,4 +15,4 @@ Voice-first visit recording for ASHA workers (hackathon prototype). Demo languag
 ## Commands
 Tests: scripts/test.sh | Run: docker compose up --build | Clean-clone check: scripts/clean_clone_test.sh
 ## Phases
-1 Foundation + rules engine (done) | 2 Voice core flow (keyless, done) | 3 Cloud voice (optional keys) | 4 Trust, failures, post-save value | 5 Ship
+1 Foundation + rules engine (done) | 2 Voice core flow (keyless, done) | 3 Cloud voice + grounded AI extraction (done, optional keys) | 4 Trust, failures, post-save value | 5 Ship

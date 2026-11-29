@@ -144,3 +144,65 @@ Example request `GET /api/followups?status=upcoming&today=2026-12-02`. The defau
 Dates use `YYYY-MM-DD`. Timestamps use ISO 8601 with the Asia/Kolkata offset. Request clock overrides apply only with `ALLOW_TIME_OVERRIDE=true`. Relative dates resolve after today and the last future expression wins. Yesterday expressions set the visit date. Month quantities never set a date.
 
 Reminders are stored for 08:00 IST the day before and the day of the due date. A save drops any reminder time at or before now. Seed rows retain both historical reminder times.
+
+## Optional cloud providers
+
+`GET /api/health` also returns configured providers and the current IST-day usage. With both keys absent, the additions are:
+
+```json
+{"providers":{"stt":"browser","llm":"rules","tts":"browser"},"limits":{"daily_cap":400,"used_today":0}}
+```
+
+### POST /api/stt
+
+Submit multipart fields `file` (audio, maximum 2 MiB) and `language` (`ta`, `hi`, or `en`). The server forwards the upload from memory to Sarvam with the requested locale, code-mix mode, and DB-derived keyterms. Recording stays below the vendor's 30-second limit when using the app. An empty recognition result is a successful response.
+
+```json
+{"transcript":"வணக்கம்","language_code":"ta-IN","engine":"sarvam"}
+```
+
+### POST /api/tts
+
+Submit JSON such as `{"text":"வணக்கம்","language":"ta"}`. Text must contain 1–500 characters. The response is `audio/wav` with `X-Cache: hit` or `X-Cache: miss`. The cache uses the text, language, model, speaker, and pace as its key. A hit does not consume upstream quota.
+
+### Cloud failures
+
+Provider errors use `{"error":{"code":"…"}}`. Request validation can also return FastAPI's sanitized 422 details.
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 503 | `key_not_set` | Sarvam key absent |
+| 413 | `too_large` | STT upload exceeds its limit |
+| 422 | `invalid_upload` | Invalid STT multipart body or language |
+| 429 | `rate_limited` | Upstream throttling or local per-IP rate limit |
+| 429 | `cap_reached` | Local daily cap reached |
+| 504 | `timeout` | Provider request timed out |
+| 502 | `upstream_error` | Provider failed or returned unusable data |
+
+### Interpretation metadata
+
+Every `POST /api/interpret` response includes `llm` and `engine`. Example without keys:
+
+```json
+{"engine":"rules","llm":{"used":false,"model":null,"latency_ms":null,"fallback_reason":"no_key"}}
+```
+
+`fallback_reason` is null or `no_key`, `skipped`, `timeout`, `rate_limited`, `cap`, `invalid_json`, `upstream_error`. Contextual turns, commands, and empty transcripts skip Groq. A usable proposal response sets `used: true` even if grounding discards every field. `engine: "rules+groq"` indicates that a grounded proposal contributed to the returned draft. Rules output and explicit confirmation remain authoritative.
+
+### Server environment
+
+| Variable | Default |
+| --- | --- |
+| `SARVAM_API_KEY`, `GROQ_API_KEY` | Empty |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` |
+| `GROQ_FALLBACK_MODEL` | `openai/gpt-oss-20b` |
+| `SARVAM_STT_MODEL` | `saaras:v4` |
+| `SARVAM_TTS_MODEL` | `bulbul:v3` |
+| `SARVAM_TTS_SPEAKER` | `ritu` |
+| `SARVAM_TTS_PACE` | `0.95` |
+| `CLOUD_RATE_PER_MIN` | `30` |
+| `CLOUD_DAILY_CAP` | `400` |
+| `STT_TIMEOUT_S`, `TTS_TIMEOUT_S` | `15` |
+| `LLM_TIMEOUT_S` | `6` |
+
+The per-IP bucket is shared across upstream requests. The first forwarded IP takes precedence over the socket peer. The daily counter advances for actual upstream attempts, including retries, and resets at IST midnight or app restart.

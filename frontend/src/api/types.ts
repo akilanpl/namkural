@@ -30,13 +30,14 @@ export type Context = { draft: Draft; asking_field: Asking }
 export type Command = 'stop' | 'back' | 'repeat' | 'cancel'
 export interface Interpretation {
   drafts: Draft[]
-  engine: 'rules'
+  engine: 'rules' | 'rules+groq'
   warnings: string[]
   today: string
   intent: 'record_visit' | 'answer' | 'confirm_yes' | 'confirm_no' | 'command' | 'unknown'
   command: Command | null
   correction_field: Field | null
   answered: boolean
+  llm?: { used: boolean; model: string | null; latency_ms: number | null; fallback_reason: string | null }
 }
 
 export interface Health {
@@ -46,6 +47,8 @@ export interface Health {
   db: 'ok'
   keys: { sarvam: boolean; groq: boolean }
   now: string
+  providers: { stt: 'sarvam' | 'browser'; llm: 'groq' | 'rules'; tts: 'sarvam' | 'browser' }
+  limits: { daily_cap: number; used_today: number }
 }
 
 export type SavePayload = Pick<Draft, 'visit_date' | 'next_visit_date' | 'next_visit_place' | 'gestation_or_age_months' | 'services_given' | 'danger_signs'> & {

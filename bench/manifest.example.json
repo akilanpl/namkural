@@ -1,0 +1,20 @@
+[
+  {
+    "file": "audio/c01.m4a",
+    "language": "ta",
+    "condition": "quiet",
+    "expect": {"beneficiary_id": 1, "gestation_or_age_months": 7, "activity": "follow_up", "next_visit_date": "2026-12-08", "next_visit_place": "PHC"}
+  },
+  {
+    "file": "audio/c02.m4a",
+    "language": "hi",
+    "condition": "fan",
+    "expect": {"beneficiary_id": 3, "gestation_or_age_months": null, "activity": "immunisation", "next_visit_date": "2026-12-07", "next_visit_place": null}
+  },
+  {
+    "file": "audio/c03.m4a",
+    "language": "en",
+    "condition": "traffic",
+    "expect": {"beneficiary_id": 8, "gestation_or_age_months": 3, "activity": "anc_visit", "next_visit_date": "2026-12-04", "next_visit_place": "PHC"}
+  }
+]

@@ -1,9 +1,8 @@
-import os
 from datetime import datetime
 
 from fastapi import APIRouter, Request
 
-from ..config import IST
+from ..config import IST, CloudConfig
 from ..db import request_connection
 
 router = APIRouter()
@@ -13,8 +12,13 @@ router = APIRouter()
 def health(request: Request):
     with request_connection(request) as conn:
         conn.execute("SELECT 1 FROM beneficiaries LIMIT 1").fetchone()
+    config = CloudConfig()
+    now = datetime.now(IST)
+    voice = "sarvam" if config.sarvam_key else "browser"
     return {
         "status": "ok", "app": "namkural", "version": "0.1.0", "db": "ok",
-        "keys": {"sarvam": bool(os.getenv("SARVAM_API_KEY")), "groq": bool(os.getenv("GROQ_API_KEY"))},
-        "now": datetime.now(IST).isoformat(),
+        "keys": {"sarvam": bool(config.sarvam_key), "groq": bool(config.groq_key)},
+        "now": now.isoformat(),
+        "providers": {"stt": voice, "llm": "groq" if config.groq_key else "rules", "tts": voice},
+        "limits": {"daily_cap": config.cap, "used_today": request.app.state.cloud_limits.used_today(now)},
     }

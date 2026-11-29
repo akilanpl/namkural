@@ -15,7 +15,7 @@ export default function App() {
   const [controller] = useState(createController)
   const [tab, setTab] = useState<Tab>('home')
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot)
-  const { state, health } = snapshot
+  const { state } = snapshot
   const { dispatch, mic } = controller
   const t = strings[state.lang]
   useEffect(() => {
@@ -25,7 +25,7 @@ export default function App() {
   useEffect(() => { document.documentElement.lang = state.lang }, [state.lang])
 
   return <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col border-x border-teal-900/10">
-    <Header state={state} health={health} onLang={lang => dispatch({ type: 'SET_LANG', lang })} />
+    <Header snapshot={snapshot} onPreference={controller.setPreference} onLang={lang => dispatch({ type: 'SET_LANG', lang })} />
     {state.notice && <p role="status" className="mx-5 mt-4 rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-800">{t[state.notice]}</p>}
     <div className="flex-1">
       {tab !== 'home' ? <p className="p-8 text-center text-xl font-semibold">{t.comingSoon}</p> : <>
