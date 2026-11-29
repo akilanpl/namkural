@@ -135,3 +135,8 @@ html { scroll-padding-bottom: 96px; }
 .timeline-group h3 span { display: inline-block; padding-inline: 8px; border-radius: 999px; background: var(--color-soft); }
 .care-card[data-bucket="overdue"] { border-inline-start: 4px solid var(--color-pending); }
 .care-card[data-bucket="due_today"] { border-inline-start: 4px solid var(--color-brand); }
+
+@media (max-width: 767px) {
+  .app-shell--review .app-nav { position: static; }
+  .app-shell--review .transcript-panel :is(textarea, button) { scroll-margin-block-end: 16px; }
+}

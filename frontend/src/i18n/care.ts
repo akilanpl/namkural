@@ -26,7 +26,7 @@ const en = {
   history: 'Movement history', choose: 'Select', loading: 'Loading…',
 }
 const ta: typeof en = {
-  title: 'இன்றைய பணிகள்', due_today: 'இன்று', upcoming: 'வரவிருப்பவை', overdue: 'நிலுவையில்',
+  title: 'இன்றைய பணிகள்', due_today: 'இன்று', upcoming: 'வரவிருப்பவை', overdue: 'காலம் கடந்தவை',
   done: 'முடிந்தவை', cancelled: 'ரத்து செய்யப்பட்டது', kitTitle: 'மருந்துப் பெட்டி',
   maternal: 'தாய்மை பராமரிப்பு', child: 'பச்சிளம் குழந்தை பராமரிப்பு', immunisation: 'தடுப்பூசி / VHND',
   tb: 'காசநோய் தொடர் பார்வை', ncd: 'தொற்றா நோய் தொடர் பார்வை', general: 'பொதுப் பணி', referral: 'பரிந்துரை', kit: 'கையிருப்பு',

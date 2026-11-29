@@ -58,3 +58,8 @@ it('shows the actual transcript with a labelled correction field', () => {
 it('uses Tamil feedback when a saved visit has no follow-up', () => {
   expect(strings.ta.noFollowup).toBe('தொடர் வருகை எதுவும் திட்டமிடப்படவில்லை')
 })
+
+it('localizes the Tamil demo input and follow-up activity', () => {
+  expect(strings.ta.simulate).toBe('மாதிரி உரையை உள்ளிடுங்கள்')
+  expect(strings.ta.follow_up).toBe('தொடர் வருகை')
+})

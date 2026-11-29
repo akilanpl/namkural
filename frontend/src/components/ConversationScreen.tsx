@@ -28,7 +28,7 @@ export function ConversationScreen({ snapshot, dispatch, onMic, onFinish, onCanc
     {draft && <>
       <h2 className="section-title">{t.understandingTitle}</h2>
       <DangerBanner signs={draft.danger_signs} lang={state.lang} />
-      <FieldCards draft={draft} lang={state.lang} people={state.beneficiaries} />
+      <FieldCards draft={draft} lang={state.lang} people={state.beneficiaries} compact={confirming} />
     </>}
     {state.interim && <p className="helper break-words">{t.interimLabel} · {state.interim}</p>}
     {snapshot.groqFallback && <p role="status" className="text-sm text-slate-600">{t.groqFallbackRules}</p>}

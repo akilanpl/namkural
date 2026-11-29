@@ -25,7 +25,7 @@ const meenakshi: Draft = { ...lakshmi, beneficiary_id: 4, beneficiary_name: 'Mee
 people.push({ ...people[0], id: 4, name: 'Meenakshi', aliases: ['Meenakshi', 'மீனாட்சி', 'मीनाक्षी'] })
 
 it.each<[Draft, Lang, string]>([
-  [lakshmi, 'ta', 'லட்சுமி, 7 மாத கர்ப்பிணி, follow-up, அடுத்த வருகை செவ்வாய்க்கிழமை, டிசம்பர் 8, PHC. சரியா?'],
+  [lakshmi, 'ta', 'லட்சுமி, 7 மாத கர்ப்பிணி, தொடர் வருகை, அடுத்த வருகை செவ்வாய்க்கிழமை, டிசம்பர் 8, PHC. சரியா?'],
   [lakshmi, 'hi', 'लक्ष्मी, 7 महीने की गर्भवती, फॉलो-अप, अगली विज़िट मंगलवार 8 दिसंबर, PHC. सही है?'],
   [lakshmi, 'en', 'Lakshmi, 7 months pregnant, follow-up, next visit Tuesday 8 December, PHC. Correct?'],
   [priya, 'ta', 'ப்ரியா, பச்சிளம் குழந்தை, தடுப்பூசி, அடுத்த வருகை திங்கட்கிழமை, டிசம்பர் 7. சரியா?'],

@@ -2,7 +2,7 @@ import type { Beneficiary, Draft, Lang } from '../api/types'
 import { dateText, draftName } from '../i18n/format'
 import { placeLabels, strings } from '../i18n/strings'
 
-export function FieldCards({ draft, lang, people }: { draft: Draft; lang: Lang; people: Beneficiary[] }) {
+export function FieldCards({ draft, lang, people, compact = false }: { draft: Draft; lang: Lang; people: Beneficiary[]; compact?: boolean }) {
   const t = strings[lang]
   const age = draft.gestation_or_age_months
   const person = people.find(person => person.id === draft.beneficiary_id)
@@ -24,6 +24,7 @@ export function FieldCards({ draft, lang, people }: { draft: Draft; lang: Lang; 
       const score = draft.field_confidence[field!] ?? 0
       const missing = field === 'beneficiary_id' ? !draft.beneficiary_id
         : draft.missing.some(required => required === field || (field === 'category' && required === 'gestation_or_age_months'))
+      if (compact && !value && !missing) return null
       const tone = missing ? 'bg-amber-50 border-amber-200' : value && score >= 0.8
         ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-slate-200'
       return <div key={field} className={`field-row px-3 py-3 ${tone}`}>

@@ -28,7 +28,8 @@ export default function App() {
   }, [controller])
   useEffect(() => { document.documentElement.lang = state.lang }, [state.lang])
 
-  return <main className="app-shell">
+  const reviewFlow = tab === "home" && state.phase !== "idle" && state.phase !== "error"
+  return <main className={reviewFlow ? "app-shell app-shell--review" : "app-shell"}>
     <Header snapshot={snapshot} onSilence={controller.setSilenceMs} onPreference={controller.setPreference} onLang={lang => dispatch({ type: 'SET_LANG', lang })} />
     <div className="app-content">
       {state.notice && <p role="status" className="mx-5 mt-4 rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-800">{t[state.notice]}</p>}
