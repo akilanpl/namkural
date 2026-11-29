@@ -18,3 +18,10 @@
 - A pending confirmation interpretation retains the confirming phase so the save effect has a single explicit phase gate. Correcting a beneficiary clears a DB-derived category. Creating and retrying a save use the same per-draft key until completion. When both apply, the remaining draft's danger line follows the previous draft's saved line.
 - The local hook for browser UI state uses React's external-store subscription. No additional source helper files were needed. Demo and navigation labels specified in English are shared across languages. The document title stays in the built HTML for the Phase 1 smoke check.
 - The confirmation fixture heading D40–D48 lists twelve utterances. Suffixes on D48 preserve all twelve. Repeated D60, D70 and D80 cases receive numeric suffixes.
+
+# Phase 2.1 decisions
+
+- E1 and the reducer read-back use “7 மாத கர்ப்பிணி” and “செவ்வாய்க்கிழமை, டிசம்பர் 8”. E4 uses “திங்கட்கிழமை, டிசம்பர் 7”. E2, E3 and the English Priya example keep their wording.
+- E5–E7 add the prior visit date immediately after the name and use the localized sub-centre label. Same-day confirmations omit this clause. The Tamil display-name/date check now expects the full weekday, followed by the month and day.
+- Place formatting always uses the locale map. PHC and CHC intentionally share their enum spelling in all languages, as does English Anganwadi. Reminder tests verify the specified Tamil, Hindi and English time strings.
+- The copy sheet is a one-time review snapshot. The locale definitions and formatter remain the editable sources.

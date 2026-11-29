@@ -1,6 +1,6 @@
 import type { Asking, Draft, Field, Lang } from '../api/types'
 import { confirmSentence, displayName, draftName, format } from '../i18n/format'
-import { strings } from '../i18n/strings'
+import { placeLabels, strings } from '../i18n/strings'
 import { applyChoice, clearField, computeMissing, fields } from './missing'
 import type { Effect, Event, State, Transition } from './types'
 
@@ -44,10 +44,10 @@ function question(state: State, field: Asking): string {
     case 'activity': return t.askActivity
     case 'gestation_or_age_months': return t.askGestation
     case 'next_visit_date': return format(draft.next_visit_place ? t.askDatePlace : t.askDate, {
-      name, place: draft.next_visit_place ?? '',
+      name, place: draft.next_visit_place ? placeLabels[state.lang][draft.next_visit_place] : '',
     })
     case 'correction_field': return t.askCorrection
-    case 'confirm': return confirmSentence(draft, state.lang, state.beneficiaries)
+    case 'confirm': return confirmSentence(draft, state.lang, state.beneficiaries, state.serverToday)
   }
 }
 

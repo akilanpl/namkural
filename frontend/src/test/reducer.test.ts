@@ -70,7 +70,7 @@ it('S1 asks the missing date, reads back and saves only on spoken Yes', () => {
   })
   expect(f.send(interpret('answer', { drafts: [complete], answered: true }))).toEqual([
     { type: 'stopAudio' }, { type: 'key' },
-    { type: 'speak', lines: ['லட்சுமி, 7 மாதம் கர்ப்பிணி, follow-up, அடுத்த வருகை செவ்வாய் 8 டிசம்பர், PHC. சரியா?'], afterSpeak: 'listen' },
+    { type: 'speak', lines: ['லட்சுமி, 7 மாத கர்ப்பிணி, follow-up, அடுத்த வருகை செவ்வாய்க்கிழமை, டிசம்பர் 8, PHC. சரியா?'], afterSpeak: 'listen' },
   ])
   expect(f.state.phase).toBe('confirming')
   expect(f.send({ type: 'KEY', uuid })).toEqual([])

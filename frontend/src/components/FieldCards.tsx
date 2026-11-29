@@ -1,6 +1,6 @@
 import type { Beneficiary, Draft, Lang } from '../api/types'
 import { dateText, draftName } from '../i18n/format'
-import { strings } from '../i18n/strings'
+import { placeLabels, strings } from '../i18n/strings'
 
 export function FieldCards({ draft, lang, people }: { draft: Draft; lang: Lang; people: Beneficiary[] }) {
   const t = strings[lang]
@@ -10,7 +10,7 @@ export function FieldCards({ draft, lang, people }: { draft: Draft; lang: Lang; 
     [t.cardCategory, draft.category && [t[draft.category], age === null ? '' : t.fieldMonth + ' ' + age].filter(Boolean).join(' · '), 'category'],
     [t.cardActivity, draft.activity && t[draft.activity], 'activity'],
     [t.cardNext, draft.next_visit_date && dateText(draft.next_visit_date, lang), 'next_visit_date'],
-    [t.cardPlace, draft.next_visit_place, 'next_visit_place'],
+    [t.cardPlace, draft.next_visit_place && placeLabels[lang][draft.next_visit_place], 'next_visit_place'],
     [t.cardServices, draft.services_given.map(service => t[service]).join(', '), 'services_given'],
     [t.cardDanger, draft.danger_signs.map(danger => t[danger]).join(', '), 'danger_signs'],
   ]

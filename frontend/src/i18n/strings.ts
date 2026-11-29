@@ -33,7 +33,7 @@ const en = {
   anc_visit: 'ANC visit', immunisation: 'vaccination', follow_up: 'follow-up', awareness: 'awareness session', referral: 'referral',
   bleeding: 'Bleeding', convulsions: 'Convulsions', severe_headache: 'Severe headache',
   no_fetal_movement: 'No fetal movement', newborn_fever: 'Newborn fever',
-  pregnantMonths: '{n} months pregnant', childMonths: '{n}-month-old child', nextPhrase: 'next visit {date}',
+  pregnantMonths: '{n} months pregnant', childMonths: '{n}-month-old child', nextPhrase: 'next visit {date}', visitPhrase: 'visited {date}', reminderClock: '{time} {period}', datePattern: '{weekday} {day} {month}',
 }
 
 export const strings = {
@@ -56,7 +56,7 @@ export const strings = {
     anc_visit: 'ANC பரிசோதனை', immunisation: 'தடுப்பூசி', follow_up: 'follow-up', awareness: 'விழிப்புணர்வு', referral: 'பரிந்துரை',
     bleeding: 'இரத்தப்போக்கு', convulsions: 'வலிப்பு', severe_headache: 'கடுமையான தலைவலி',
     no_fetal_movement: 'குழந்தை அசையவில்லை', newborn_fever: 'குழந்தைக்கு காய்ச்சல்',
-    pregnantMonths: '{n} மாதம் கர்ப்பிணி', childMonths: '{n} மாதக் குழந்தை', nextPhrase: 'அடுத்த வருகை {date}',
+    pregnantMonths: '{n} மாத கர்ப்பிணி', childMonths: '{n} மாதக் குழந்தை', nextPhrase: 'அடுத்த வருகை {date}', visitPhrase: 'வருகை தேதி {date}', reminderClock: 'காலை {time}', datePattern: '{weekday}, {month} {day}',
   },
   hi: {
     ...common,
@@ -76,7 +76,7 @@ export const strings = {
     anc_visit: 'ANC जाँच', immunisation: 'टीकाकरण', follow_up: 'फॉलो-अप', awareness: 'जागरूकता', referral: 'रेफ़र',
     bleeding: 'खून बहना', convulsions: 'दौरे', severe_headache: 'तेज़ सिरदर्द',
     no_fetal_movement: 'बच्चा हिल नहीं रहा', newborn_fever: 'नवजात को बुखार',
-    pregnantMonths: '{n} महीने की गर्भवती', childMonths: '{n} महीने का बच्चा', nextPhrase: 'अगली विज़िट {date}',
+    pregnantMonths: '{n} महीने की गर्भवती', childMonths: '{n} महीने का बच्चा', nextPhrase: 'अगली विज़िट {date}', visitPhrase: 'विज़िट की तारीख {date}', reminderClock: 'सुबह {time}', datePattern: '{weekday} {day} {month}',
   },
 } satisfies Record<'en' | 'ta' | 'hi', Record<keyof typeof en, string>>
 
@@ -87,7 +87,7 @@ export const demos = {
 } as const
 
 export const weekdays = {
-  ta: 'திங்கள் செவ்வாய் புதன் வியாழன் வெள்ளி சனி ஞாயிறு',
+  ta: 'திங்கட்கிழமை செவ்வாய்க்கிழமை புதன்கிழமை வியாழக்கிழமை வெள்ளிக்கிழமை சனிக்கிழமை ஞாயிற்றுக்கிழமை',
   hi: 'सोमवार मंगलवार बुधवार गुरुवार शुक्रवार शनिवार रविवार',
   en: 'Monday Tuesday Wednesday Thursday Friday Saturday Sunday',
 }
@@ -96,3 +96,9 @@ export const months = {
   hi: 'जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर',
   en: 'January February March April May June July August September October November December',
 }
+
+export const placeLabels = {
+  en: { PHC: 'PHC', CHC: 'CHC', SubCentre: 'sub-centre', Anganwadi: 'Anganwadi', Hospital: 'hospital' },
+  ta: { PHC: 'PHC', CHC: 'CHC', SubCentre: 'துணை சுகாதார நிலையம்', Anganwadi: 'அங்கன்வாடி', Hospital: 'மருத்துவமனை' },
+  hi: { PHC: 'PHC', CHC: 'CHC', SubCentre: 'उप स्वास्थ्य केंद्र', Anganwadi: 'आंगनवाड़ी', Hospital: 'अस्पताल' },
+} as const
