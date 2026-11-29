@@ -24,3 +24,7 @@ bench/audio/
 *.swp
 tmp/
 venv/
+
+*.log
+.coverage
+coverage/

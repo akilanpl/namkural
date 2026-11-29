@@ -49,7 +49,8 @@ export function Header({ snapshot, onLang, onPreference, onSilence }: {
           {[5, 6, 7, 8, 9, 10].map(seconds => <option key={seconds} value={seconds * 1000}>{seconds}</option>)}
         </select>
       </label>}
-      {!health?.keys.sarvam && <p>{t.notConfigured}</p>}
+      {health && !health.keys.sarvam && <p>{t.voiceOffline}</p>}
+      {health && !health.keys.groq && <p>{t.groqNotConfigured}</p>}
       <div className="mt-2 space-y-1 text-slate-700">
         <p>{format(t.speechStatus, { engine: cloudStt ? t.saaras : preference === 'builtin' ? t.builtinEngine : t.notConfigured })}</p>
         <p>{format(t.understandingStatus, { engine: providers.llmLabel === 'groq' ? t.groqRules : t.builtinRules })}</p>

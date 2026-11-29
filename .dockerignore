@@ -22,3 +22,8 @@ bench/audio/
 **/*.swp
 **/tmp/
 **/venv/
+
+**/artifacts/
+**/coverage/
+**/.coverage
+**/*.log

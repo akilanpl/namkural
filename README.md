@@ -21,3 +21,26 @@ Sarvam voice and Groq extraction are optional. See [the environment template](.e
 ## Verify a release
 
 Run `scripts/test.sh` for the Docker test targets. With port 8000 free, run `scripts/clean_clone_test.sh` to build the committed tree with empty provider keys in an isolated Compose project. It checks health, HTML, JavaScript and CSS, the F01 clarification and confirmation flow, and persistence after restarting the container. It removes only its own test project and volume.
+
+## First run and troubleshooting
+
+NamKural is Tamil-first and includes Today's Work, referrals, and a medicine-kit ledger. For judging, use the synthetic records shipped with the project.
+
+Install Docker Desktop or Docker Engine with Compose v2, start Docker, and make sure port 8000 is free. The initial build needs internet access for images and dependencies. Python, Node.js, and SQLite are built into the application image or build stages.
+
+Press **Ctrl+C** to stop an attached session. For a detached session use `docker compose down`. A normal stop preserves the named `namkural_data` volume mounted at `/data`.
+
+If port 8000 is busy, choose another port and open that port in your browser:
+
+```sh
+NAMKURAL_PORT=18006 docker compose up --build
+```
+
+```powershell
+$env:NAMKURAL_PORT = "18006"
+docker compose up --build
+```
+
+Optional local configuration is documented in `.env.example`. Set `SARVAM_API_KEY` for cloud transcription and playback. Set `GROQ_API_KEY` and `LLM_PROVIDER=groq` to opt into enhanced interpretation. Keep real keys in your local environment or an ignored `.env`. Without keys, typed Demo and built-in interpretation work. Settings explains unavailable cloud features.
+
+If Docker fails to connect, start the daemon or Docker Desktop. If the build fails, check registry and package network access. If the app stays unhealthy, run `docker compose ps` and `docker compose logs app`. For denied microphone access, check site permissions. If browser recognition is unavailable or its speech service fails, use typed Demo or configure Sarvam separately.
