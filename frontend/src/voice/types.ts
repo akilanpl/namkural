@@ -1,7 +1,7 @@
 import type { Lang } from '../api/types'
 
 export const locale: Record<Lang, string> = { ta: 'ta-IN', hi: 'hi-IN', en: 'en-IN' }
-export type SttError = 'denied' | 'no-mic' | 'network' | 'unsupported' | 'other' | 'cloud'
+export type SttError = 'denied' | 'service-blocked' | 'no-mic' | 'network' | 'unsupported' | 'other' | 'cloud'
 export interface SttHandlers {
   onInterim(text: string): void
   onFinal(result: { text: string; confidence: number | null }): void

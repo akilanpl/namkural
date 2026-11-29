@@ -2,7 +2,7 @@ import type { Asking, Draft, Field, Lang, ValidationBody, VisitPayload } from '.
 import { confirmSentence, displayName, draftName, format } from '../i18n/format'
 import { placeLabels, strings } from '../i18n/strings'
 import { applyChoice, clearField, computeMissing, fields } from './missing'
-import type { Effect, Event, State, Transition } from './types'
+import type { Effect, Event, Notice, State, Transition } from './types'
 
 export function initialState(lang: Lang = 'ta'): State {
   return {
@@ -134,9 +134,9 @@ export function reduce(state: State, event: Event): Transition {
     case 'MIC_TAP': {
       if (['saving', 'interpreting'].includes(state.phase)) return result(state)
       if (state.phase === 'listening' && state.afterSpeak === 'none') return result(state, { type: 'stopListening' })
-      if (state.asking) return result({ ...state, paused: false, listenMode: 'answer', afterSpeak: 'none' },
+      if (state.asking) return result({ ...state, paused: false, listenMode: 'answer', afterSpeak: 'none', notice: null },
         { type: 'stopAudio' }, { type: 'listen', mode: 'answer' })
-      return result({ ...state, phase: 'listening', listenMode: 'new_visit', paused: false, interim: '',
+      return result({ ...state, phase: 'listening', listenMode: 'new_visit', paused: false, interim: '', notice: null,
         queue: [], asking: null, lines: [], heard: '', idempotencyKey: null, confirmationToken: null, afterSpeak: 'none' },
       { type: 'stopAudio' }, { type: 'listen', mode: 'new_visit' })
     }
@@ -146,7 +146,10 @@ export function reduce(state: State, event: Event): Transition {
     case 'STOP_LISTENING': return result(state, { type: 'stopListening' })
     case 'INTERIM': return result({ ...state, interim: event.text })
     case 'TRANSCRIPT_FINAL': return transcript(state, event.text, event.confidence)
-    case 'SILENCE': return failed(state)
+    case 'SILENCE': {
+      const next = failed(state)
+      return { ...next, state: { ...next.state, notice: 'speechSilent' } }
+    }
     case 'INTERPRET_FAILED': {
       const next = failed(state).state
       return result({ ...next, phase: state.asking ? next.phase : 'idle', notice: 'network',
@@ -154,8 +157,10 @@ export function reduce(state: State, event: Event): Transition {
     }
     case 'STT_ERROR': {
       if (event.code === 'cloud') return result(state)
-      if (event.code === 'other') return failed(state)
-      const notice = event.code === 'network' || event.code === 'unsupported' ? event.code : 'micDenied'
+      const notice: Notice = {
+        network: 'speechNetwork', unsupported: 'unsupported', denied: 'micDenied',
+        'service-blocked': 'speechBlocked', 'no-mic': 'noMic', other: 'speechInterrupted',
+      }[event.code] as Notice
       return result({ ...state, notice, demoOpen: true, afterSpeak: 'none', interim: '',
         phase: state.listenMode === 'new_visit' ? 'idle' : state.phase, chips: state.listenMode === 'answer' })
     }

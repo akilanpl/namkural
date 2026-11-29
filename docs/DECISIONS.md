@@ -56,3 +56,24 @@
 - A mic action enables automatic listening after spoken prompts during that interaction. The text-only Demo does not open the microphone by itself. Browser recognition failures, including unsolicited aborts, return control to the dialogue.
 - The 25-second recording limit still applies. Cloud capture also bounds the permission wait and closes a late media stream. Cloud transcription shows the existing processing copy and Stop cancels the upload without interpreting or saving.
 - Browser and cloud playback have a 30-second per-line watchdog when the provider fails to report completion. A cloud playback timeout uses the existing built-in fallback. These bounds were tested with simulated browser events, separate from physical microphone and provider quality checks.
+
+### Release 2.1 microphone boundaries
+
+Keyless Tamil uses the browser Web Speech API with the ta-IN locale. Recognition
+owns capture. The browser can send audio to its speech service. NamKural sends
+final text to /api/interpret and does not open a second capture stream for the
+waveform. A second mic tap cancels listening or cloud upload and discards late
+results. Interim recognition text is display-only.
+
+Sarvam STT uses an application-owned MediaRecorder and sends the clip through
+/api/stt. The server parses the upload in memory and sends it with recognition
+hints to Sarvam. Sarvam TTS sends reply text to Sarvam. Groq receives transcripts
+and candidate context on eligible interpretation turns when configured. No
+provider retention behavior was verified. Normal HTTP request logs contain the
+method, path and status. A confirmed visit retains its source transcript in the
+existing visit record. This release adds no audio or transcript storage.
+
+A browser recognition network error identifies the failed speech-service
+communication. Permission, input level, and the underlying connectivity cause
+require independent desktop checks. A live getUserMedia stream would verify
+device access for that origin, while Web Speech owns its own capture path.

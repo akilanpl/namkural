@@ -233,13 +233,13 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
       refreshFollowups()
     },
     mic() {
-      primeBeep()
-      if (snapshot.processingAudio) {
+      if (snapshot.listening || snapshot.processingAudio) {
         microphoneStarted = false
         dispatch({ type: 'CANCEL_AUDIO' })
       } else {
+        primeBeep()
         microphoneStarted = true
-        dispatch({ type: snapshot.listening ? 'STOP_LISTENING' : 'MIC_TAP' })
+        dispatch({ type: 'MIC_TAP' })
       }
     },
     stopAudio,

@@ -2,52 +2,12 @@ import { isSttSupported, recognitionConstructor } from './support'
 import { locale } from './types'
 import type { Recognition, SttError, SttProvider } from './types'
 
-function meter(onLevel: (level: number) => void): () => void {
-  let closed = false
-  let stream: MediaStream | undefined
-  let audio: AudioContext | undefined
-  let frame = 0
-  const cleanup = () => {
-    closed = true
-    cancelAnimationFrame(frame)
-    stream?.getTracks().forEach(track => track.stop())
-    void audio?.close().catch(() => {})
-  }
-  void (async () => {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      })
-      if (closed) {
-        stream.getTracks().forEach(track => track.stop())
-        return
-      }
-      audio = new AudioContext()
-      const analyser = audio.createAnalyser()
-      analyser.fftSize = 256
-      audio.createMediaStreamSource(stream).connect(analyser)
-      const levels = new Uint8Array(analyser.fftSize)
-      const sample = () => {
-        if (closed) return
-        analyser.getByteTimeDomainData(levels)
-        const mean = levels.reduce((sum, level) => sum + ((level - 128) / 128) ** 2, 0) / levels.length
-        onLevel(Math.min(1, Math.sqrt(mean) * 3))
-        frame = requestAnimationFrame(sample)
-      }
-      sample()
-    } catch {
-      cleanup()
-    }
-  })()
-  return cleanup
-}
-
 export function browserStt(): SttProvider {
   let active: { stop(): void; abort(): void } | undefined
   return {
     id: 'browser-stt', isSupported: isSttSupported,
     start({ lang, maxMs }, handlers) {
-      active?.abort()
+      if (active) return
       const Constructor = recognitionConstructor()
       if (!Constructor) return handlers.onError('unsupported')
       let recognition: Recognition
@@ -57,12 +17,10 @@ export function browserStt(): SttProvider {
       recognition.continuous = false
       recognition.interimResults = true
       recognition.maxAlternatives = 1
-      let interim = ''
       let finished = false
       let hard: ReturnType<typeof setTimeout>
       let quiet: ReturnType<typeof setTimeout>
       let settle: ReturnType<typeof setTimeout>
-      let stopMeter: (() => void) | undefined
       function finish(callback?: () => void) {
         if (finished) return
         finished = true
@@ -70,19 +28,17 @@ export function browserStt(): SttProvider {
         clearTimeout(hard)
         clearTimeout(quiet)
         clearTimeout(settle)
-        stopMeter?.()
         callback?.()
       }
-      const onEnd = () => finish(() => interim.trim()
-        ? handlers.onFinal({ text: interim, confidence: null }) : handlers.onSilence())
+      const onEnd = () => finish(handlers.onSilence)
       const stop = () => {
         if (finished) return
         try { recognition.stop() } catch { onEnd() }
         if (!finished) {
           clearTimeout(settle)
           settle = setTimeout(() => {
-            try { recognition.abort() } catch { /* Already closed. */ }
             onEnd()
+            try { recognition.abort() } catch { /* Already closed. */ }
           }, 500)
         }
       }
@@ -107,8 +63,7 @@ export function browserStt(): SttProvider {
             handlers.onFinal({ text: alternative.transcript, confidence: alternative.confidence || null })
           })
         } else {
-          interim = alternative.transcript
-          handlers.onInterim(interim)
+          handlers.onInterim(alternative.transcript)
         }
       }
       recognition.onend = onEnd
@@ -117,14 +72,13 @@ export function browserStt(): SttProvider {
         if (error === 'aborted') return finish(() => handlers.onError('other'))
         if (error === 'no-speech') return finish(handlers.onSilence)
         const codes: Record<string, SttError> = {
-          'not-allowed': 'denied', 'service-not-allowed': 'denied', 'audio-capture': 'no-mic', network: 'network',
+          'not-allowed': 'denied', 'service-not-allowed': 'service-blocked', 'audio-capture': 'no-mic', network: 'network',
         }
         finish(() => handlers.onError(codes[error] ?? 'other'))
       }
       hard = setTimeout(stop, maxMs)
       try {
         recognition.start()
-        if (handlers.onLevel) stopMeter = meter(handlers.onLevel)
       } catch {
         finish(() => handlers.onError('other'))
       }
