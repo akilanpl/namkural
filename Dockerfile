@@ -24,6 +24,7 @@ RUN npm test
 
 FROM backend-base AS runtime
 COPY --from=web /web/dist ./static
+RUN test -s ./static/index.html
 ENV DATA_DIR=/data
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

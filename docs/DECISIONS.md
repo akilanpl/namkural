@@ -44,3 +44,9 @@
 - Confirmations use a standard-library random token, store only token and payload digests in application memory, and expire after 10 minutes. A lock guards validation and consumption through the database commit. A rollback leaves the token available. The idempotency lookup precedes the confirmation check for replays. The UI holds tokens only in transient state and clears them on save, correction, cancellation or expiry.
 - The protocol verifies that the server parsed a deterministic affirmative interaction for the bound payload. It does not authenticate users or prove that a physical person spoke. The tap path sends the same localized affirmative text to the server without adding a second screen. Pending tokens are lost on restart.
 - Pre-existing cloud tests that expected generic activity evidence or a model-added danger sign now assert rejection. Positive field-fill and retry coverage remain, and the Phase 1 fixtures were not changed.
+
+# Release 1 packaging decisions
+
+- The Compose topology and application startup code already match the one-service design. The runtime image now checks that the copied frontend entry point exists. Build context exclusions cover environment-file variants, local databases, benchmark audio and temporary files.
+- The release smoke uses the committed F01 expectation and the documented confirmation protocol. It checks local HTML and asset content types, then verifies the saved follow-up remains retrievable after an isolated restart. The clean-clone entry point uses an explicit empty Compose env file and cleans up only its own test project.
+- A native Docker build exposed that root-only exclusions still copied nested host dependencies and assets. Recursive Docker ignore patterns keep the container's Linux-installed frontend dependencies and generated assets independent of the developer checkout.

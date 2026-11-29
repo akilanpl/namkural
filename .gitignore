@@ -6,7 +6,21 @@ __pycache__/
 node_modules/
 dist/
 .env
+.env.*
+!.env.example
 .venv/
 .pytest_cache/
 
 bench/audio/
+
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.tmp
+*.temp
+*.swp
+tmp/
+venv/

@@ -1,22 +1,35 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-step="locate source repository"
-temp_dir=""
-clone=""
+step="preflight Docker and port 8000"
+docker --version
+docker compose version
+docker info >/dev/null
+if command -v lsof >/dev/null && lsof -nP -iTCP:8000 -sTCP:LISTEN; then
+  printf 'Failed: port 8000 already has a listener.\n' >&2
+  exit 1
+fi
+
+repo="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
+temp_dir="$(mktemp -d)"
+clone="$temp_dir/repo"
+project="namkural-clean-$$-$(date +%s)"
+started=false
+unset SARVAM_API_KEY GROQ_API_KEY RESEED_ON_START ALLOW_TIME_OVERRIDE
+
+compose() {
+  docker compose --env-file /dev/null -p "$project" "$@"
+}
+
 cleanup() {
   local status=$?
-  if [[ -d "$clone" ]]; then
-    if ! (cd "$clone" && docker compose down -v); then
-      printf 'Failed: Docker Compose cleanup\n' >&2
-      if (( status == 0 )); then
-        status=1
-      fi
+  if [[ "$started" == true ]]; then
+    if ! (cd "$clone" && compose down -v); then
+      printf 'Failed: cleanup of %s\n' "$project" >&2
+      status=1
     fi
   fi
-  if [[ -n "$temp_dir" ]]; then
-    rm -rf -- "$temp_dir"
-  fi
+  rm -rf -- "$temp_dir"
   if (( status != 0 )); then
     printf 'Failed: %s\n' "$step" >&2
   else
@@ -26,45 +39,25 @@ cleanup() {
 }
 trap cleanup EXIT
 
-cd "$(dirname "${BASH_SOURCE[0]}")"
-repo="$(git rev-parse --show-toplevel)"
 step="clone committed source"
-temp_dir="$(mktemp -d)"
-clone="$temp_dir/repo"
 git clone --quiet -- "$repo" "$clone"
 cd "$clone"
-unset SARVAM_API_KEY GROQ_API_KEY RESEED_ON_START ALLOW_TIME_OVERRIDE
-export COMPOSE_PROJECT_NAME="namkural-clean-$$"
+test ! -e .env
+git rev-parse --short HEAD
 
-step="build and start Docker Compose"
-docker compose up -d --build
-step="wait for API health"
-deadline=$((SECONDS + 120))
-until curl --fail --silent --max-time 2 http://localhost:8000/api/health | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"'; do
-  if (( SECONDS >= deadline )); then
-    exit 1
-  fi
-  sleep 1
-done
+step="validate Compose defaults"
+compose config -q
+step="build and wait for container health"
+started=true
+compose up -d --build --wait --wait-timeout 120
 
-step="check frontend HTML"
-curl --fail --silent http://localhost:8000/ | grep NamKural
+step="verify static assets, F01 and confirmation"
+smoke="$(cat scripts/release_smoke.py)"
+visit_id="$(compose exec -T app python -c "$smoke" --fixture - < backend/tests/fixtures/utterances.json)"
 
-step="verify fixture F01 interpretation"
-docker compose exec -T app python -c '
-import json, sys, urllib.request
-fixtures = json.load(sys.stdin)
-fixture = next(row for row in fixtures if row["id"] == "F01")
-request = urllib.request.Request(
-    "http://127.0.0.1:8000/api/interpret",
-    data=json.dumps({"transcript": fixture["transcript"], "language": "ta"}).encode(),
-    headers={"Content-Type": "application/json"},
-)
-with urllib.request.urlopen(request, timeout=5) as response:
-    draft, = json.load(response)["drafts"]
-assert draft["beneficiary_id"] == 1
-assert draft["gestation_or_age_months"] == 7
-assert draft["activity"] == "follow_up"
-print("F01: beneficiary_id=1, gestation_or_age_months=7, activity=follow_up")
-' < backend/tests/fixtures/utterances.json
+step="restart without removing the data volume"
+compose restart app
+compose up -d --no-recreate --wait --wait-timeout 120
+step="verify persisted visit after restart"
+compose exec -T app python -c "$smoke" --persisted-id "$visit_id"
 step="cleanup"
