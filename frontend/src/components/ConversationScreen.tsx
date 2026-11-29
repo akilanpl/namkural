@@ -16,11 +16,15 @@ export function ConversationScreen({ snapshot, dispatch, onMic, onFinish, onCanc
   const draft = state.queue[0]
   const busy = extracting || state.phase === 'interpreting' || state.phase === 'saving'
   const controlsBusy = listening || processingAudio || speaking || busy
+  const confirming = state.phase === "confirming"
+  const identityChoices = !controlsBusy && state.asking === "beneficiary"
   return <section className="space-y-4 px-5 py-5">
     {state.total > 1 && <p className="text-right font-semibold tabular-nums text-teal-950">{format(t.progress, { i: state.position, n: state.total })}</p>}
     {extracting && <p role="status">{t.extracting}</p>}
+    {confirming && <header className="review-intro"><h2>{t.reviewVisit}</h2><p>{t.reviewHint}</p>{state.correctedTranscript && <p className="helper">{t.correctedLabel}</p>}</header>}
     <SpeechBubble lines={state.lines.length ? state.lines : busy && !extracting ? [t.thinking] : []} line={line} />
-    <TranscriptReview snapshot={snapshot} dispatch={dispatch} />
+    {identityChoices && <Chips state={state} dispatch={dispatch} />}
+    {!confirming && <TranscriptReview snapshot={snapshot} dispatch={dispatch} />}
     {draft && <>
       <h2 className="section-title">{t.understandingTitle}</h2>
       <DangerBanner signs={draft.danger_signs} lang={state.lang} />
@@ -28,13 +32,13 @@ export function ConversationScreen({ snapshot, dispatch, onMic, onFinish, onCanc
     </>}
     {state.interim && <p className="helper break-words">{t.interimLabel} · {state.interim}</p>}
     {snapshot.groqFallback && <p role="status" className="text-sm text-slate-600">{t.groqFallbackRules}</p>}
-    {!controlsBusy && <Chips state={state} dispatch={dispatch} />}
-    {!controlsBusy && state.phase === 'confirming' && <div className="grid grid-cols-2 gap-2">
-      <button type="button" onClick={() => dispatch({ type: 'TAP_YES' })} className="rounded-xl bg-[#0F766E] px-3 text-lg font-bold text-white">
-        <span aria-hidden="true">✓ </span>{t.yes}
+    {!controlsBusy && !identityChoices && <Chips state={state} dispatch={dispatch} />}
+    {!controlsBusy && confirming && <div className="review-actions">
+      <button type="button" onClick={() => dispatch({ type: 'TAP_YES' })} className="action-primary">
+        <span aria-hidden="true">✓ </span>{t.saveVisit}
       </button>
-      <button type="button" onClick={() => dispatch({ type: 'TAP_NO' })} className="rounded-xl border border-teal-800/25 bg-white px-3 text-lg font-bold text-teal-950">
-        <span aria-hidden="true">× </span>{t.no}
+      <button type="button" onClick={() => dispatch({ type: 'TAP_NO' })} className="action-secondary">
+        <span aria-hidden="true">× </span>{t.correctVisit}
       </button>
     </div>}
     {listening && <Waveform level={level} />}

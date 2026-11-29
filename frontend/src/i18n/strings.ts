@@ -1,5 +1,9 @@
 // NEEDS NATIVE REVIEW
 const common = {
+  reviewVisit: 'Review visit', reviewHint: 'Check the details before saving.',
+  saveVisit: 'Yes, save visit', correctVisit: 'Make a correction',
+  savedHeading: 'Visit saved', viewWork: 'View related work', remindersHeading: 'Reminders',
+  correctedLabel: 'Transcript corrected',
   voiceReady: 'Voice ready', voiceOffline: 'Cloud voice unavailable. Try a sample or open Settings.',
     greeting: 'Hello!', homePrompt: 'What would you like to record today?',
   voiceHint: 'Describe your visit in your own words.',
@@ -76,6 +80,12 @@ export const strings = {
   ta: {
     ...common,
     voiceReady: 'குரல் பதிவு தயார்', voiceOffline: 'இணையக் குரல் பதிவு கிடைக்கவில்லை. மாதிரியைப் பாருங்கள் அல்லது அமைப்புகளைத் திறக்கவும்.',
+    reviewVisit: 'பதிவைச் சரிபார்க்கவும்', reviewHint: 'நீங்கள் கூறிய விவரங்கள் சரியாக உள்ளதா?',
+    saveVisit: 'ஆம், சேமிக்கவும்', correctVisit: 'திருத்த வேண்டும்',
+    savedHeading: 'பதிவு வெற்றிகரமாகச் சேமிக்கப்பட்டது', viewWork: 'தொடர்புடைய பணிகளைப் பார்க்கவும்',
+    remindersHeading: 'நினைவூட்டல்கள்', correctedLabel: 'பேச்சு உரை திருத்தப்பட்டது',
+    settings: 'அமைப்புகள்', home: 'முகப்பு', demo: 'மாதிரி', send: 'அனுப்பு',
+    dueToday: 'இன்றைய பணிகள்: {n}', overdue: 'காலம் கடந்தவை: {n}', session: 'இப்போது சேமித்தவை: {n}',
     greeting: 'வணக்கம்!', homePrompt: 'இன்று என்ன பதிவு செய்ய வேண்டும்?',
     voiceHint: 'உங்கள் வருகையை இயல்பாகச் சொல்லுங்கள்.',
     workOverview: 'பணிகள் ஒரு பார்வை', noPendingWork: 'தொடர் பணிகள் எதுவும் இல்லை.',
@@ -128,6 +138,10 @@ export const strings = {
   hi: {
     ...common,
     voiceReady: 'आवाज़ रिकॉर्डिंग तैयार है', voiceOffline: 'क्लाउड आवाज़ उपलब्ध नहीं है। नमूना आज़माएँ या सेटिंग्स खोलें।',
+    reviewVisit: 'मुलाक़ात की जानकारी जाँचें', reviewHint: 'सहेजने से पहले विवरण जाँचें।',
+    saveVisit: 'हाँ, सहेजें', correctVisit: 'सुधार करें',
+    savedHeading: 'मुलाक़ात सहेजी गई', viewWork: 'संबंधित काम देखें',
+    remindersHeading: 'याद दिलाने के लिए', correctedLabel: 'बोली गई जानकारी सुधारी गई',
     greeting: 'नमस्ते!', homePrompt: 'आज आप क्या दर्ज करना चाहेंगी?',
     voiceHint: 'अपनी मुलाक़ात के बारे में अपने शब्दों में बताइए।',
     workOverview: 'काम की झलक', noPendingWork: 'कोई फ़ॉलो-अप नहीं है।',

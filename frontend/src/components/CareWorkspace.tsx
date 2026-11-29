@@ -9,15 +9,15 @@ import { dateText, displayName } from '../i18n/format'
 import { placeLabels, strings } from '../i18n/strings'
 import { CarePanel } from './CarePanel'
 
-const buckets = ['due_today', 'overdue', 'upcoming', 'done', 'cancelled'] as const
+const buckets = ['overdue', 'due_today', 'upcoming', 'done', 'cancelled'] as const
 const programmes = ['maternal', 'child', 'immunisation', 'tb', 'ncd', 'general', 'referral', 'kit'] as const
 const facilities = Object.keys(placeLabels.en) as Place[]
 const sources = ['worker_observed', 'beneficiary_reported', 'clinician_reported'] as const
 const stockKinds = ['received', 'issued', 'adjusted', 'discarded'] as const
 const statuses = ['attended', 'not_attended', 'cancelled', 'unknown', 'pending'] as const
-const button = 'min-h-12 rounded-xl border border-teal-800/20 px-3 font-semibold text-teal-950'
-const field = 'block min-h-12 w-full rounded-xl border border-slate-300 p-2'
-const card = 'space-y-2 rounded-2xl border border-slate-200 bg-white p-3'
+const button = 'action-secondary'
+const field = 'care-field'
+const card = 'care-card'
 
 function values(event: FormEvent<HTMLFormElement>) {
   event.preventDefault()
@@ -80,12 +80,17 @@ export function CareWorkspace({ mode, lang, people, today, onSaved }: {
   const matches = normalizedSearch.length >= 2 ? people.filter(p => [p.name, ...p.aliases]
     .some(alias => alias.normalize('NFC').toLowerCase().includes(normalizedSearch))).slice(0, 8) : []
 
-  return <section className="space-y-4 p-5">
-    <h2 className="text-xl font-bold text-teal-950">{mode === 'kit' ? t.kitTitle : t.title}</h2>
+  const [view, setView] = useState<'work' | 'referrals'>('work')
+  return <section className="care-workspace">
+    <h2>{mode === 'kit' ? t.kitTitle : view === 'referrals' ? t.referrals : t.title}</h2>
+    {mode === 'timeline' && !draft && <div className="care-switch">
+      <button type="button" className={button} aria-pressed={view === 'work'} onClick={() => setView('work')}>{t.title}</button>
+      <button type="button" className={button} aria-pressed={view === 'referrals'} onClick={() => setView('referrals')}>{t.referrals}</button>
+    </div>}
     {message && <p role="status">{t[message]}</p>}
     {draft ? <CarePanel draft={draft} lang={lang} busy={saving}
       onAnswer={answer => { if (answer.approved) void save() }} onClose={() => setDraft(null)} /> : mode === 'timeline' ? <>
-      <label className="block text-sm">{t.programme}
+      {view === "work" && <><label className="care-filter">{t.programme}
         <select className={field} value={programme} onChange={event => setProgramme(event.target.value as Programme | '')}>
           <option value="">{t.all}</option>
           {programmes.map(value => <option key={value} value={value}>{t[value]}</option>)}
@@ -93,10 +98,10 @@ export function CareWorkspace({ mode, lang, people, today, onSaved }: {
       </label>
       {tasks === null ? <p>{message === 'error' ? t.error : t.loading}</p> : buckets.map(bucket => {
         const rows = tasks.filter(task => task.bucket === bucket && (!programme || task.programme === programme))
-        return <section key={bucket} className="space-y-2" aria-label={t[bucket]}>
-          <h3 className="font-semibold">{t[bucket]}</h3>
+        return <section key={bucket} className="timeline-group" aria-label={t[bucket]}>
+          <h3>{t[bucket]} <span>{rows.length}</span></h3>
           {!rows.length && <p className="text-sm text-slate-600">{t.empty}</p>}
-          {rows.map(task => <article key={task.id} className={card}>
+          {rows.map(task => <article key={task.id} data-bucket={bucket} className={card}>
             <p className="font-semibold">{who(task.beneficiary_name, task.husband_name)}</p>
             <p>{[strings[lang][task.activity], task.place && placeLabels[lang][task.place], date(task.due_date)].filter(Boolean).join(' · ')}</p>
             <p className="text-sm text-slate-600">{[task.programme && t[task.programme], task.status === 'open' ? t.pending : t[task.status]].filter(Boolean).join(' · ')}</p>
@@ -106,10 +111,11 @@ export function CareWorkspace({ mode, lang, people, today, onSaved }: {
                 {[t[referral.status], referral.clinician, t[referral.source]].filter(Boolean).join(' · ')}
               </p>)}
             </details>}
-            {task.status === 'open' && <details>
+            {task.status === 'open' && <>
+              <button type="button" className="action-primary" onClick={() => review({ kind: 'followup_complete', id: task.id }, task.beneficiary_name)}>{t.followup_complete}</button>
+              <details>
               <summary className="min-h-12 py-3">{t.review}</summary>
               <div className="flex flex-wrap gap-2">
-                <button className={button} onClick={() => review({ kind: 'followup_complete', id: task.id }, task.beneficiary_name)}>{t.followup_complete}</button>
                 <button className={button} onClick={() => review({ kind: 'followup_cancel', id: task.id }, task.beneficiary_name)}>{t.followup_cancel}</button>
               </div>
               <form className="mt-2 space-y-2" onSubmit={event => {
@@ -119,12 +125,12 @@ export function CareWorkspace({ mode, lang, people, today, onSaved }: {
                 <label>{t.date}<input className={field} type="date" name="due" min={today} required /></label>
                 <button className={button}>{t.followup_reschedule}</button>
               </form>
-            </details>}
+            </details></>}
           </article>)}
         </section>
       })}
-      <details className={card}>
-        <summary className="min-h-12 py-3 font-semibold">{t.referrals}</summary>
+      </>}
+      {view === "referrals" && <section className="care-records">
         <details className={card}>
           <summary className="min-h-12 py-3">{t.addReferral}</summary>
           <label>{t.search}<input className={field} type="search" value={search} onChange={event => { setSearch(event.target.value); setPerson(null) }} /></label>
@@ -145,6 +151,8 @@ export function CareWorkspace({ mode, lang, people, today, onSaved }: {
             <button className={button}>{t.review}</button>
           </form>}
         </details>
+        {tasks === null && !message && <p role="status">{t.loading}</p>}
+        {tasks !== null && !referrals.length && <p className="helper">{t.empty}</p>}
         {referrals.map(referral => <article key={referral.id} className={card}>
           <p className="font-semibold">{who(referral.beneficiary_name, referral.husband_name)} · {placeLabels[lang][referral.destination]}</p>
           <p>{[date(referral.referred_on), t[referral.status], (referral.scheduled_on || referral.expected_on) && date((referral.scheduled_on || referral.expected_on)!)].filter(Boolean).join(' · ')}</p>
@@ -164,7 +172,7 @@ export function CareWorkspace({ mode, lang, people, today, onSaved }: {
             </form>
           </details>}
         </article>)}
-      </details>
+      </section>}
     </> : <>
       <details className={card}>
         <summary className="min-h-12 py-3 font-semibold">{t.kit_item}</summary>

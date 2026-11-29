@@ -15,7 +15,7 @@ export function HomeScreen({ snapshot, onMic }: { snapshot: Snapshot; onMic(): v
       {(['due_today', 'overdue'] as const).map((bucket, index) => <p key={bucket} className="rounded-xl border border-teal-900/10 bg-white p-3">
         {format(index ? t.overdue : t.dueToday, { n: followups ? followups.filter(item => item.bucket === bucket).length : '—' })}
       </p>)}
-      <p className="col-span-2 rounded-xl border border-teal-900/10 bg-white p-3">{format(t.session, { n: state.results.length })}</p>
+      {state.results.length > 0 && <p className="col-span-2 rounded-xl border border-teal-900/10 bg-white p-3">{format(t.session, { n: state.results.length })}</p>}
     </div>
     {followups?.length === 0 && <p className="helper">{t.noPendingWork}</p>}</aside>
   </section>

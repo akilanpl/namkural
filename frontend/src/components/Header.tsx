@@ -14,7 +14,9 @@ export function Header({ snapshot, onLang, onPreference, onSilence }: {
   const t = strings[state.lang]
   const voiceChoice = preference
   const cloudStt = preference === 'cloud' && health?.keys.sarvam
-  const badge = cloudStt || preference === 'builtin' ? t.voiceReady : health ? t.voiceOffline : null
+  const badge = snapshot.processingAudio ? t.transcribing
+    : snapshot.listening ? (snapshot.recording || preference === "builtin" ? t.recording : t.openingMic)
+    : cloudStt ? t.voiceReady : preference === 'builtin' ? t.builtInMode : health ? t.voiceOffline : null
   const enabled = (state.phase === 'idle' || state.phase === 'saved') && !snapshot.speaking
   return <header className="app-header">
     <div className="flex items-center justify-between gap-2">

@@ -108,3 +108,30 @@ html { scroll-padding-bottom: 96px; }
 @media (prefers-reduced-motion: reduce) {
   button, summary { transition: none; }
 }
+
+.review-intro, .saved-panel {
+  padding: clamp(16px, 4vw, 32px);
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+  background: var(--color-soft);
+}
+.review-intro h2, .saved-panel h2, .care-workspace > h2 {
+  font-size: clamp(1.375rem, 3vw, 1.875rem);
+  font-weight: 750;
+}
+.review-actions, .care-switch { display: flex; flex-wrap: wrap; gap: 8px; }
+.review-actions > button { flex: 1 1 180px; }
+.saved-panel { margin: 20px; display: grid; gap: 12px; justify-items: center; text-align: center; }
+.saved-reminders { background: white; padding: 16px; border-radius: 12px; width: 100%; }
+.saved-reminders h3 { font-weight: 700; }
+.care-workspace { padding: clamp(16px, 3vw, 28px); display: grid; gap: 16px; }
+.care-switch button[aria-pressed="true"] { background: var(--color-brand); color: white; }
+.care-card { background: white; border: 1px solid var(--color-line); border-radius: 16px; padding: 16px; overflow-wrap: anywhere; }
+.care-card > * + * { margin-top: 8px; }
+.care-field { display: block; width: 100%; min-height: 48px; border: 1px solid var(--color-line); border-radius: 12px; background: white; padding: 8px; }
+.care-filter { max-width: 320px; }
+.timeline-group, .care-records { display: grid; gap: 8px; }
+.timeline-group h3 { font-size: 1.125rem; font-weight: 750; }
+.timeline-group h3 span { display: inline-block; padding-inline: 8px; border-radius: 999px; background: var(--color-soft); }
+.care-card[data-bucket="overdue"] { border-inline-start: 4px solid var(--color-pending); }
+.care-card[data-bucket="due_today"] { border-inline-start: 4px solid var(--color-brand); }

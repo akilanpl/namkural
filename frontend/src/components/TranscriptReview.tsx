@@ -20,7 +20,7 @@ export function TranscriptReview({ snapshot, dispatch }: { snapshot: Snapshot; d
       }} className="space-y-2">
         <textarea name="transcript" aria-label={t.correctedTranscript}
           defaultValue={state.correctedTranscript ?? original}
-          maxLength={2000} className="w-full rounded-xl border border-slate-300 p-2" />
+          rows={4} maxLength={2000} className="w-full rounded-xl border border-slate-300 p-2" />
         <button className="rounded-xl bg-teal-800 px-3 font-semibold text-white">{t.send}</button>
       </form>
     </details>}

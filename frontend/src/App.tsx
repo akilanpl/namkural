@@ -43,7 +43,7 @@ export default function App() {
           {state.lines.length > 0 && <div className="px-5 pb-4"><SpeechBubble lines={state.lines} line={snapshot.line} /></div>}
         </> : state.phase === 'listening' && state.listenMode === 'new_visit' ?
           <ListeningScreen snapshot={snapshot} onMic={mic} onFinish={finish} onCancel={cancel} /> : state.phase === 'saved' ?
-            <SavedScreen snapshot={snapshot} onMic={mic} /> :
+            <SavedScreen snapshot={snapshot} onMic={mic} onWork={() => { cancel(); setTab("followups") }} /> :
             <ConversationScreen snapshot={snapshot} dispatch={dispatch} onMic={mic} onFinish={finish} onCancel={cancel} />}
         {(state.phase === "idle" || state.phase === "error") && <TranscriptReview snapshot={snapshot} dispatch={dispatch} />}
         <DemoDrawer busy={snapshot.listening || snapshot.processingAudio || snapshot.speaking || snapshot.extracting || snapshot.careBusy} state={state} dispatch={dispatch} />

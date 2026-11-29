@@ -29,7 +29,7 @@ export function FieldCards({ draft, lang, people }: { draft: Draft; lang: Lang; 
       return <div key={field} className={`field-row px-3 py-3 ${tone}`}>
         <dt className="text-sm font-semibold text-slate-700">{label}</dt>
         <dd className="break-words font-medium">{value || '—'}</dd>
-        <p className="text-xs text-slate-600">{missing ? t.needsClarification : value ? t.recognized : t.notProvided}</p>
+        <p className="text-sm text-slate-600">{missing ? t.needsClarification : value ? t.recognized : t.notProvided}</p>
       </div>
     })}
   </dl>
