@@ -1,0 +1,234 @@
+import re
+from collections import defaultdict
+from datetime import date
+from typing import get_args
+
+from rapidfuzz import fuzz
+
+from .dates import find_dates
+from .lexicon import (
+    ACTIVITIES, CATEGORIES, DANGERS, NATIVE, NEGATION, PLACES, SERVICES,
+    SPLITTERS, matches,
+)
+from .models import FOLLOW_UP_ACTIVITIES, Candidate, ExtractResult, Service, VisitDraft
+from .numbers import BOUNDARY_LEFT, BOUNDARY_RIGHT, TOKEN_RE, normalize, quantities
+
+VACCINES = {"bcg", "opv", "pentavalent", "mr_vaccine"}
+ANC_SERVICES = {"iron_tablet", "folic_acid", "calcium", "tt_injection", "bp_check", "weight_check"}
+CLAUSE_BREAK = re.compile(
+    r"[.!?।;]|" + "|".join(
+        f"{BOUNDARY_LEFT}{re.escape(word)}{BOUNDARY_RIGHT}" for word in SPLITTERS.split("|")
+    ),
+    re.IGNORECASE,
+)
+PUNCTUATION = set(".!?।;")
+
+
+def token_score(token: str, alias: str) -> float:
+    if token == alias or (NATIVE.search(token) and len(alias) >= 3 and token.startswith(alias)):
+        return 1.0
+    if len(token) >= 5 and token.isascii() and token.isalpha() and alias.isascii():
+        score = fuzz.ratio(token, alias)
+        if score >= 90:
+            return 0.9
+        if score >= 80:
+            return 0.8
+    return 0.0
+
+
+def alias_score(tokens: list[str], start: int, words: list[str]) -> float:
+    if not words or len(tokens) - start < len(words):
+        return 0.0
+    return min(token_score(tokens[start + offset], word) for offset, word in enumerate(words))
+
+
+def best_matches(tokens: list[str], aliases: list[str]) -> float:
+    words = [TOKEN_RE.findall(normalize(alias)) for alias in aliases]
+    return max(
+        (alias_score(tokens, start, alias) for start in range(len(tokens)) for alias in words),
+        default=0.0,
+    )
+
+
+def mentions(text: str, beneficiaries: list) -> list[dict[int, float]]:
+    tokens = TOKEN_RE.findall(normalize(text))
+    aliases = [
+        (person["id"], [TOKEN_RE.findall(normalize(name))
+                        for name in [person["name"], *person["aliases"]]])
+        for person in beneficiaries
+    ]
+    groups = []
+    for start in range(len(tokens)):
+        scores = {}
+        for person_id, names in aliases:
+            score = max((alias_score(tokens, start, name) for name in names), default=0.0)
+            if score:
+                scores[person_id] = score
+        if scores:
+            groups.append(scores)
+    return groups
+
+
+def segments(transcript: str, beneficiaries: list, all_mentions: list) -> list[tuple[str, list]]:
+    if len({frozenset(mention) for mention in all_mentions}) < 2:
+        return [(transcript, all_mentions)]
+
+    # Keep source slices of the original input, including punctuation and casing.
+    pieces = []
+    start = 0
+    for match in CLAUSE_BREAK.finditer(transcript):
+        end = match.end() if match[0] in PUNCTUATION else match.start()
+        pieces.append((start, end))
+        start = end
+    pieces.append((start, len(transcript)))
+
+    ordered = {}
+    previous_keys = []
+    leading = []
+    for span in pieces:
+        start, end = span
+        if start == end:
+            continue
+        found = mentions(transcript[start:end], beneficiaries)
+        if not found:
+            if previous_keys:
+                for key in previous_keys:
+                    ordered[key][0].append(span)
+            else:
+                leading.append(span)
+            continue
+        keys = dict.fromkeys(frozenset(item) for item in found)
+        for key in keys:
+            chunks, scores = ordered.setdefault(key, ([], []))
+            chunks.extend(leading)
+            chunks.append(span)
+            scores.extend(item for item in found if frozenset(item) == key)
+        leading.clear()
+        previous_keys = list(keys)
+    result = []
+    for chunks, scores in ordered.values():
+        source = ""
+        last = None
+        for start, end in chunks:
+            if last is not None and last != start:
+                source += " "
+            source += transcript[start:end]
+            last = end
+        result.append((source, scores))
+    return result
+
+
+def resolve(people: dict, found: list, text: str, category: str | None, months: int | None):
+    scores = defaultdict(float)
+    for group in found:
+        for person_id, score in group.items():
+            scores[person_id] = max(scores[person_id], score)
+
+    candidates = [person for person_id, person in people.items() if person_id in scores]
+    if not candidates:
+        return None, None, {}
+    tokens = TOKEN_RE.findall(text)
+    initial_count = len(candidates)
+    for applicable, predicate in (
+        (category is not None, lambda person: person["category"] == category),
+        (months is not None, lambda person: person["gestation_or_age_months"] is not None),
+        (True, lambda person: best_matches(tokens, [
+            alias for alias in [person["husband_name"], *person["husband_aliases"]] if alias
+        ])),
+        (True, lambda person: person["village"] and best_matches(tokens, [person["village"]])),
+    ):
+        if applicable:
+            candidates = [person for person in candidates if predicate(person)] or candidates
+    if len(candidates) == 1:
+        person = candidates[0]
+        return person, 0.7 if initial_count > 1 else scores[person["id"]], {}
+    return None, None, {"beneficiary": [Candidate.model_validate(person) for person in candidates]}
+
+
+def danger_signs(text: str, category: str | None) -> list[str]:
+    found = set()
+    for match, sign, phrase in matches(text, DANGERS):
+        if sign == "newborn_fever" and category != "newborn":
+            continue
+        if " " not in phrase:
+            before = TOKEN_RE.findall(re.split(r"[,.!?।;]", text[:match.start()])[-1])[-2:]
+            # A native keyword may have a suffix attached to the same token.
+            tail = re.sub(r"^[^\s,.!?।;]*", "", text[match.end():])
+            after = TOKEN_RE.findall(re.split(r"[,.!?।;]", tail)[0])[:2]
+            if NEGATION.intersection(before + after):
+                continue
+        found.add(sign)
+    return [sign for sign in DANGERS if sign in found]
+
+
+def choose_activity(text: str, category: str | None, services: set[str]) -> str | None:
+    explicit = {activity for _, activity, _ in matches(text, ACTIVITIES)}
+    if services & VACCINES:
+        explicit.add("immunisation")
+    if category == "pregnant" and services & ANC_SERVICES:
+        explicit.add("anc_visit")
+    for activity in ACTIVITIES:
+        if activity in explicit:
+            return activity
+    if category == "tb" and "tb_medicine" in services:
+        return "follow_up"
+    return None
+
+
+def extract(transcript: str, language: str, beneficiaries: list, today: date) -> ExtractResult:
+    if not normalize(transcript):
+        return ExtractResult(drafts=[], warnings=["empty_transcript"])
+
+    people = {person["id"]: person for person in beneficiaries}
+    drafts = []
+    warnings = []
+    for source, found in segments(transcript, beneficiaries, mentions(transcript, beneficiaries)):
+        text = normalize(source)
+        values = {category for _, category, _ in matches(text, CATEGORIES)}
+        category = next((category for category in CATEGORIES if category in values), None)
+        explicit_category = category is not None
+        months_values = [value for _, value, unit in quantities(text) if unit == "month" and value <= 60]
+        months = months_values[0] if months_values else None
+        if len(set(months_values)) > 1 and "multiple_month_values" not in warnings:
+            warnings.append("multiple_month_values")
+
+        person, name_confidence, ambiguous = resolve(people, found, text, category, months)
+        if person and category is None:
+            category = person["category"]
+        services = {service for _, service, _ in matches(text, SERVICES)}
+        activity = choose_activity(text, category, services)
+        dangers = danger_signs(text, category)
+        visit_date, next_date = find_dates(text, today)
+        if not any((found, category, activity, services, dangers, visit_date, next_date)):
+            continue
+        places = list(matches(text, PLACES))
+        fields = {
+            "beneficiary_id": person["id"] if person else None,
+            "beneficiary_name": person["name"] if person else None,
+            "category": category,
+            "gestation_or_age_months": months,
+            "activity": activity,
+            "services_given": [service for service in get_args(Service) if service in services],
+            "danger_signs": dangers,
+            "visit_date": visit_date or today,
+            "next_visit_date": next_date,
+            "next_visit_place": places[-1][1] if places else None,
+        }
+        confidence = {field: 1.0 for field, value in fields.items() if value is not None}
+        if person:
+            confidence.update(beneficiary_id=name_confidence, beneficiary_name=name_confidence)
+        if category and not explicit_category:
+            confidence["category"] = 0.7
+        missing = [
+            field for field, value in (
+                ("beneficiary", fields["beneficiary_id"]), ("category", category), ("activity", activity)
+            ) if value is None
+        ]
+        if activity in FOLLOW_UP_ACTIVITIES and next_date is None:
+            missing.append("next_visit_date")
+        drafts.append(VisitDraft(
+            **fields, field_confidence=confidence, missing=missing, ambiguous=ambiguous, source_text=source
+        ))
+    if not drafts:
+        warnings.append("no_visit_content")
+    return ExtractResult(drafts=drafts, warnings=warnings)

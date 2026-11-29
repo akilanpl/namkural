@@ -1,0 +1,25 @@
+name: namkural
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - namkural_data:/data
+    restart: unless-stopped
+    environment:
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+      SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-saaras:v4}
+      SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-bulbul:v4-flash}
+      RESEED_ON_START: ${RESEED_ON_START:-false}
+      ALLOW_TIME_OVERRIDE: ${ALLOW_TIME_OVERRIDE:-false}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+volumes:
+  namkural_data:

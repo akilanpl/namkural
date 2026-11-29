@@ -1,0 +1,586 @@
+[
+  {
+    "id": "F01",
+    "language": "ta",
+    "transcript": "இன்னிக்கு லட்சுமி வீட்டுக்குப் போனேன், 7 months pregnant, follow-up முடிச்சேன், அடுத்த PHC visit சொன்னேன்.",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 1,
+        "category": "pregnant",
+        "gestation_or_age_months": 7,
+        "activity": "follow_up",
+        "next_visit_date": null,
+        "next_visit_place": "PHC",
+        "missing": [
+          "next_visit_date"
+        ]
+      }
+    }
+  },
+  {
+    "id": "F02",
+    "language": "ta",
+    "transcript": "லட்சுமிக்கு அடுத்த PHC visit வர செவ்வாய்",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": null,
+        "activity": null,
+        "next_visit_date": "2026-12-08",
+        "next_visit_place": "PHC",
+        "missing": [
+          "beneficiary",
+          "category",
+          "activity"
+        ],
+        "ambiguous_beneficiary_ids": [
+          1,
+          2
+        ]
+      }
+    }
+  },
+  {
+    "id": "F03",
+    "language": "en",
+    "transcript": "Innaiku Lakshmi veetukku ponen. Avanga seven months pregnant. Next Tuesday PHC visit-ku remind pannanum.",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 1,
+        "category": "pregnant",
+        "gestation_or_age_months": 7,
+        "activity": null,
+        "next_visit_date": "2026-12-08",
+        "next_visit_place": "PHC",
+        "missing": [
+          "activity"
+        ]
+      }
+    }
+  },
+  {
+    "id": "F04",
+    "language": "en",
+    "transcript": "Visited Sunita today, 3 months pregnant, gave iron tablets, next ANC visit on Friday at PHC",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 8,
+        "category": "pregnant",
+        "gestation_or_age_months": 3,
+        "activity": "anc_visit",
+        "services_given": [
+          "iron_tablet"
+        ],
+        "next_visit_date": "2026-12-04",
+        "next_visit_place": "PHC",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F05",
+    "language": "hi",
+    "transcript": "Aaj Priya ke newborn ko BCG lagwaya, agli visit Monday",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 3,
+        "category": "newborn",
+        "gestation_or_age_months": null,
+        "activity": "immunisation",
+        "services_given": [
+          "bcg"
+        ],
+        "next_visit_date": "2026-12-07",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F06",
+    "language": "hi",
+    "transcript": "आज सुनीता के घर गई थी, 3 महीने की गर्भवती हैं, आयरन की गोली दी, कल फिर आना है",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 8,
+        "category": "pregnant",
+        "gestation_or_age_months": 3,
+        "activity": "anc_visit",
+        "services_given": [
+          "iron_tablet"
+        ],
+        "next_visit_date": "2026-12-03",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F07",
+    "language": "en",
+    "transcript": "Went to Meenakshi's house, 4 months pregnant, she has severe headache and some bleeding. Referred to PHC today.",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 4,
+        "category": "pregnant",
+        "gestation_or_age_months": 4,
+        "activity": "referral",
+        "danger_signs": [
+          "severe_headache",
+          "bleeding"
+        ],
+        "next_visit_place": "PHC",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F08",
+    "language": "en",
+    "transcript": "Fatima 8 months pregnant, no bleeding, no headache, BP check done, next ANC Thursday",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 5,
+        "category": "pregnant",
+        "gestation_or_age_months": 8,
+        "activity": "anc_visit",
+        "services_given": [
+          "bp_check"
+        ],
+        "danger_signs": [],
+        "next_visit_date": "2026-12-03",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F09",
+    "language": "ta",
+    "transcript": "பாத்திமா எட்டு மாசம், ரத்தப்போக்கு இல்லை, BP check பண்ணினேன், அடுத்த வியாழக்கிழமை ANC",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 5,
+        "gestation_or_age_months": 8,
+        "activity": "anc_visit",
+        "services_given": [
+          "bp_check"
+        ],
+        "danger_signs": [],
+        "next_visit_date": "2026-12-03",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F10",
+    "language": "ta",
+    "transcript": "மீனாட்சிக்கு நாலு மாசம், கடுமையான தலைவலி, வலிப்பு வந்தது",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 4,
+        "category": "pregnant",
+        "gestation_or_age_months": 4,
+        "activity": null,
+        "danger_signs": [
+          "severe_headache",
+          "convulsions"
+        ],
+        "missing": [
+          "activity"
+        ]
+      }
+    }
+  },
+  {
+    "id": "F11",
+    "language": "en",
+    "transcript": "Priya's newborn has fever, referred to PHC",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 3,
+        "category": "newborn",
+        "activity": "referral",
+        "danger_signs": [
+          "newborn_fever"
+        ],
+        "next_visit_place": "PHC",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F12",
+    "language": "en",
+    "transcript": "Kavitha's baby is 14 months, gave measles vaccine, next visit in 4 weeks",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 6,
+        "category": "child",
+        "gestation_or_age_months": 14,
+        "activity": "immunisation",
+        "services_given": [
+          "mr_vaccine"
+        ],
+        "next_visit_date": "2026-12-30",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F13",
+    "language": "en",
+    "transcript": "Visited Lakshmi, TB patient, DOTS medicine given, next visit next week",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 2,
+        "category": "tb",
+        "activity": "follow_up",
+        "services_given": [
+          "tb_medicine"
+        ],
+        "next_visit_date": "2026-12-09",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F14",
+    "language": "en",
+    "transcript": "Lakshmi follow-up done, next visit Friday",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": null,
+        "activity": "follow_up",
+        "next_visit_date": "2026-12-04",
+        "missing": [
+          "beneficiary",
+          "category"
+        ],
+        "ambiguous_beneficiary_ids": [
+          1,
+          2
+        ]
+      }
+    }
+  },
+  {
+    "id": "F15",
+    "language": "en",
+    "transcript": "Visited her house today, 5 months pregnant, ANC done, next visit Monday",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": null,
+        "category": "pregnant",
+        "gestation_or_age_months": 5,
+        "activity": "anc_visit",
+        "next_visit_date": "2026-12-07",
+        "missing": [
+          "beneficiary"
+        ]
+      }
+    }
+  },
+  {
+    "id": "F16",
+    "language": "hi",
+    "transcript": "Aaj Sunita ko iron di, 3 mahine, ANC, agle Friday PHC. Phir Fatima ke yahan gayi, 8 mahine, BP check kiya, agle Thursday",
+    "expect": {
+      "drafts": 2,
+      "d0": {
+        "beneficiary_id": 8,
+        "gestation_or_age_months": 3,
+        "activity": "anc_visit",
+        "services_given": [
+          "iron_tablet"
+        ],
+        "next_visit_date": "2026-12-04",
+        "next_visit_place": "PHC",
+        "missing": []
+      },
+      "d1": {
+        "beneficiary_id": 5,
+        "gestation_or_age_months": 8,
+        "activity": "anc_visit",
+        "services_given": [
+          "bp_check"
+        ],
+        "next_visit_date": "2026-12-03",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F17",
+    "language": "en",
+    "transcript": "umm so uh today I went to Meenakshi akka's place, ah, 4 months, 4 months pregnant, gave TT injection, next visit tomorrow",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 4,
+        "category": "pregnant",
+        "gestation_or_age_months": 4,
+        "activity": "anc_visit",
+        "services_given": [
+          "tt_injection"
+        ],
+        "next_visit_date": "2026-12-03",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F18",
+    "language": "en",
+    "transcript": "",
+    "expect": {
+      "drafts": 0,
+      "warnings_contain": [
+        "empty_transcript"
+      ]
+    }
+  },
+  {
+    "id": "F19",
+    "language": "en",
+    "transcript": "   ",
+    "expect": {
+      "drafts": 0,
+      "warnings_contain": [
+        "empty_transcript"
+      ]
+    }
+  },
+  {
+    "id": "F20",
+    "language": "en",
+    "transcript": "hello how are you doing today",
+    "expect": {
+      "drafts": 0,
+      "warnings_contain": [
+        "no_visit_content"
+      ]
+    }
+  },
+  {
+    "id": "F21",
+    "language": "ta",
+    "transcript": "Sunita ku moonu maasam, iron tablet koduthen, adutha Friday PHC",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 8,
+        "category": "pregnant",
+        "gestation_or_age_months": 3,
+        "activity": "anc_visit",
+        "services_given": [
+          "iron_tablet"
+        ],
+        "next_visit_date": "2026-12-04",
+        "next_visit_place": "PHC",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F22",
+    "language": "ta",
+    "transcript": "சுனிதாவுக்கு மூணு மாசம், இரும்பு மாத்திரை கொடுத்தேன், வர வெள்ளிக்கிழமை PHC",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 8,
+        "gestation_or_age_months": 3,
+        "activity": "anc_visit",
+        "services_given": [
+          "iron_tablet"
+        ],
+        "next_visit_date": "2026-12-04",
+        "next_visit_place": "PHC",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F23",
+    "language": "en",
+    "transcript": "Yesterday I did a follow-up with Rukmani, BP check done, next visit in 2 weeks",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 7,
+        "category": "other",
+        "activity": "follow_up",
+        "services_given": [
+          "bp_check"
+        ],
+        "visit_date": "2026-12-01",
+        "next_visit_date": "2026-12-16",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F24",
+    "language": "ta",
+    "transcript": "நேத்து ருக்மணி வீட்டுக்குப் போனேன், follow-up, அடுத்த visit இரண்டு வாரத்துல",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 7,
+        "activity": "follow_up",
+        "visit_date": "2026-12-01",
+        "next_visit_date": "2026-12-16",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F25",
+    "language": "en",
+    "transcript": "Lakshmi Lakshmi pregnant seven months seven months follow-up follow-up done",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 1,
+        "category": "pregnant",
+        "gestation_or_age_months": 7,
+        "activity": "follow_up",
+        "missing": [
+          "next_visit_date"
+        ]
+      }
+    }
+  },
+  {
+    "id": "F26",
+    "language": "en",
+    "transcript": "Lakshmi veetuku poiten 7 month pregnant follow up pannitten next tuesday phc",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 1,
+        "category": "pregnant",
+        "gestation_or_age_months": 7,
+        "activity": "follow_up",
+        "next_visit_date": "2026-12-08",
+        "next_visit_place": "PHC",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F27",
+    "language": "hi",
+    "transcript": "Meenakshi ko bahut sar dard hai aur khoon aa raha hai, 4 mahine, PHC refer kiya",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 4,
+        "gestation_or_age_months": 4,
+        "activity": "referral",
+        "danger_signs": [
+          "severe_headache",
+          "bleeding"
+        ],
+        "next_visit_place": "PHC",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F28",
+    "language": "hi",
+    "transcript": "Fatima ko bleeding nahi hai, 8 mahine, ANC check kiya, agle Thursday",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 5,
+        "gestation_or_age_months": 8,
+        "activity": "anc_visit",
+        "danger_signs": [],
+        "next_visit_date": "2026-12-03",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F29",
+    "language": "en",
+    "transcript": "Lakshmi Selvam wife, follow-up, next Friday",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 2,
+        "category": "tb",
+        "activity": "follow_up",
+        "next_visit_date": "2026-12-04",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F30",
+    "language": "ta",
+    "transcript": "முருகன் மனைவி லட்சுமிக்கு follow-up, அடுத்த வெள்ளி",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 1,
+        "category": "pregnant",
+        "activity": "follow_up",
+        "next_visit_date": "2026-12-04",
+        "missing": []
+      }
+    }
+  },
+  {
+    "id": "F31",
+    "language": "en",
+    "transcript": "Sunita 8 months pregnant, baby not moving since morning",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 8,
+        "category": "pregnant",
+        "gestation_or_age_months": 8,
+        "activity": null,
+        "danger_signs": [
+          "no_fetal_movement"
+        ],
+        "missing": [
+          "activity"
+        ]
+      }
+    }
+  },
+  {
+    "id": "F32",
+    "language": "ta",
+    "transcript": "மீனாட்சிக்கு குழந்தை அசையவில்லை, 4 மாசம், உடனே PHC அனுப்பினேன்",
+    "expect": {
+      "drafts": 1,
+      "d0": {
+        "beneficiary_id": 4,
+        "gestation_or_age_months": 4,
+        "activity": "referral",
+        "danger_signs": [
+          "no_fetal_movement"
+        ],
+        "next_visit_place": "PHC",
+        "missing": []
+      }
+    }
+  }
+]
