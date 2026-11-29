@@ -10,7 +10,7 @@ import { SpeechBubble } from './SpeechBubble'
 import { Waveform } from './Waveform'
 
 export function ConversationScreen({ snapshot, dispatch, onMic }: { snapshot: Snapshot; dispatch(event: Event): void; onMic(): void }) {
-  const { state, listening, line, level, engine } = snapshot
+  const { state, listening, processingAudio, line, level, engine } = snapshot
   const t = strings[state.lang]
   const draft = state.queue[0]
   const busy = state.phase === 'interpreting' || state.phase === 'saving'
@@ -32,7 +32,8 @@ export function ConversationScreen({ snapshot, dispatch, onMic }: { snapshot: Sn
         <span aria-hidden="true">× </span>{t.no}
       </button>
     </div>}
+    {processingAudio && <p role="status">{t.thinking}</p>}
     {listening && <Waveform level={level} />}
-    <MicButton active={listening} disabled={busy} label={listening ? t.tapToStop : t.tapToSpeak} onClick={onMic} />
+    <MicButton active={listening} disabled={busy} label={listening || processingAudio ? t.tapToStop : t.tapToSpeak} onClick={onMic} />
   </section>
 }

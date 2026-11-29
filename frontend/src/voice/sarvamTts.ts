@@ -53,16 +53,23 @@ export function sarvamTts(browser: TtsProvider, onFailure: (code?: string) => vo
               audio = new Audio(url)
               played = await new Promise<boolean>(resolve => {
                 const player = audio!
+                let timer: ReturnType<typeof setTimeout>
+                let settled = false
                 const abortPlayback = () => settle(false)
                 const settle = (success: boolean) => {
+                  if (settled) return
+                  settled = true
+                  clearTimeout(timer)
                   signal.removeEventListener('abort', abortPlayback)
+                  player.onended = player.onerror = player.onplaying = null
                   resolve(success)
                 }
                 player.onended = () => settle(true)
                 player.onerror = () => settle(false)
                 player.onplaying = () => { if (!signal.aborted) handlers.onLine?.(index) }
                 signal.addEventListener('abort', abortPlayback, { once: true })
-                void player.play().catch(() => settle(false))
+                timer = setTimeout(() => settle(false), 30_000)
+                try { void player.play().catch(() => settle(false)) } catch { settle(false) }
               })
             } catch { /* Play the local version for this line. */ }
             if (signal.aborted) return

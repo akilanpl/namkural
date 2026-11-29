@@ -1,6 +1,6 @@
 import { isSttSupported, recognitionConstructor } from './support'
 import { locale } from './types'
-import type { SttError, SttProvider } from './types'
+import type { Recognition, SttError, SttProvider } from './types'
 
 function meter(onLevel: (level: number) => void): () => void {
   let closed = false
@@ -50,7 +50,9 @@ export function browserStt(): SttProvider {
       active?.abort()
       const Constructor = recognitionConstructor()
       if (!Constructor) return handlers.onError('unsupported')
-      const recognition = new Constructor()
+      let recognition: Recognition
+      try { recognition = new Constructor() }
+      catch { return handlers.onError('other') }
       recognition.lang = locale[lang]
       recognition.continuous = false
       recognition.interimResults = true
@@ -111,7 +113,8 @@ export function browserStt(): SttProvider {
       }
       recognition.onend = onEnd
       recognition.onerror = ({ error }) => {
-        if (error === 'aborted') return finish()
+        // Local abort settles first. An external abort must still notify the UI.
+        if (error === 'aborted') return finish(() => handlers.onError('other'))
         if (error === 'no-speech') return finish(handlers.onSilence)
         const codes: Record<string, SttError> = {
           'not-allowed': 'denied', 'service-not-allowed': 'denied', 'audio-capture': 'no-mic', network: 'network',

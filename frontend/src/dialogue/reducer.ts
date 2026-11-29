@@ -140,6 +140,9 @@ export function reduce(state: State, event: Event): Transition {
         queue: [], asking: null, lines: [], heard: '', idempotencyKey: null, confirmationToken: null, afterSpeak: 'none' },
       { type: 'stopAudio' }, { type: 'listen', mode: 'new_visit' })
     }
+    case 'CANCEL_AUDIO':
+      return result({ ...state, phase: state.asking ? state.phase : 'idle', paused: true,
+        interim: '', afterSpeak: 'none' }, { type: 'stopAudio' })
     case 'STOP_LISTENING': return result(state, { type: 'stopListening' })
     case 'INTERIM': return result({ ...state, interim: event.text })
     case 'TRANSCRIPT_FINAL': return transcript(state, event.text, event.confidence)

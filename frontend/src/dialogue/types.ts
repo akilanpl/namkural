@@ -28,7 +28,7 @@ export interface State {
   demoOpen: boolean
 }
 export type Event =
-  | { type: 'MIC_TAP' | 'STOP_LISTENING' | 'SILENCE' | 'INTERPRET_FAILED' | 'TTS_DONE' | 'TAP_YES' | 'TAP_NO' | 'TOGGLE_DEMO' | 'CONFIRMATION_EXPIRED' }
+  | { type: 'MIC_TAP' | 'STOP_LISTENING' | 'CANCEL_AUDIO' | 'SILENCE' | 'INTERPRET_FAILED' | 'TTS_DONE' | 'TAP_YES' | 'TAP_NO' | 'TOGGLE_DEMO' | 'CONFIRMATION_EXPIRED' }
   | { type: 'INTERIM'; text: string }
   | { type: 'TRANSCRIPT_FINAL'; text: string; confidence: number | null }
   | { type: 'STT_ERROR'; code: SttError }

@@ -6,6 +6,7 @@ export interface SttHandlers {
   onInterim(text: string): void
   onFinal(result: { text: string; confidence: number | null }): void
   onSilence(): void
+  onProcessing?(): void
   onError(code: SttError, detail?: string): void
   onLevel?(level: number): void
 }

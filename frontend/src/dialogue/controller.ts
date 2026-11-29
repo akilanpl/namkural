@@ -16,6 +16,7 @@ export interface Snapshot {
   health: Health | null
   followups: FollowupItem[] | null
   listening: boolean
+  processingAudio: boolean
   level: number | null
   line: number | null
   preference: Preference
@@ -46,6 +47,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
   const remoteStt = sarvamStt()
   const remoteTts = sarvamTts(tts, recordCloudFailure)
   let activeStt = stt
+  let microphoneStarted = false
 
   function select(health: Health | null) {
     return chooseProviders({ health, preference, cloudFailures, lastFailure })
@@ -66,7 +68,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
     }
   }
   let snapshot: Snapshot = { state: initialState(loadLang()), health: null, followups: null,
-    listening: false, level: null, line: null, preference, providers: select(null), engine: null }
+    listening: false, processingAudio: false, level: null, line: null, preference, providers: select(null), engine: null }
   const listeners = new Set<() => void>()
   let gap: ReturnType<typeof setTimeout>
   let startRecognition: ReturnType<typeof setTimeout> | undefined
@@ -85,7 +87,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
     startRecognition = undefined
     activeStt.abort()
     remoteTts.stop()
-    update({ listening: false, level: null, line: null })
+    update({ listening: false, processingAudio: false, level: null, line: null })
   }
 
   function dispatch(event: Event) {
@@ -95,6 +97,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
       update({ engine: null })
     }
     const transition = reduce(before, event)
+    if (transition.state.phase === 'idle' || transition.state.phase === 'saved') microphoneStarted = false
     update({ state: transition.state })
     if (before.confirmationToken !== transition.state.confirmationToken) {
       clearTimeout(confirmationExpiry)
@@ -139,7 +142,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
         update({ listening: true })
         beep()
         const terminal = (event: Event) => {
-          update({ listening: false, level: null })
+          update({ listening: false, processingAudio: false, level: null })
           dispatch(event)
         }
         startRecognition = setTimeout(() => {
@@ -151,6 +154,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
               terminal({ type: 'TRANSCRIPT_FINAL', ...final })
             },
             onSilence: () => terminal({ type: 'SILENCE' }),
+            onProcessing: () => update({ listening: false, processingAudio: true, level: null }),
             onError: (code, detail) => {
               if (remote && code === 'cloud') {
                 recordCloudFailure(detail)
@@ -174,7 +178,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
             update({ line: null })
             if (remote && failuresBefore === cloudFailures) recordCloudSuccess()
             if (!provider.hasVoice(lang) && !snapshot.state.notice) dispatch({ type: 'NOTICE', notice: 'noVoice' })
-            gap = setTimeout(() => dispatch({ type: 'TTS_DONE' }), 300)
+            if (microphoneStarted) gap = setTimeout(() => dispatch({ type: 'TTS_DONE' }), 300)
           },
         })
         break
@@ -230,7 +234,13 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
     },
     mic() {
       primeBeep()
-      dispatch({ type: snapshot.listening ? 'STOP_LISTENING' : 'MIC_TAP' })
+      if (snapshot.processingAudio) {
+        microphoneStarted = false
+        dispatch({ type: 'CANCEL_AUDIO' })
+      } else {
+        microphoneStarted = true
+        dispatch({ type: snapshot.listening ? 'STOP_LISTENING' : 'MIC_TAP' })
+      }
     },
     stopAudio,
   }

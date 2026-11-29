@@ -50,3 +50,9 @@
 - The Compose topology and application startup code already match the one-service design. The runtime image now checks that the copied frontend entry point exists. Build context exclusions cover environment-file variants, local databases, benchmark audio and temporary files.
 - The release smoke uses the committed F01 expectation and the documented confirmation protocol. It checks local HTML and asset content types, then verifies the saved follow-up remains retrievable after an isolated restart. The clean-clone entry point uses an explicit empty Compose env file and cleans up only its own test project.
 - A native Docker build exposed that root-only exclusions still copied nested host dependencies and assets. Recursive Docker ignore patterns keep the container's Linux-installed frontend dependencies and generated assets independent of the developer checkout.
+
+# Release 2 voice recovery decisions
+
+- A mic action enables automatic listening after spoken prompts during that interaction. The text-only Demo does not open the microphone by itself. Browser recognition failures, including unsolicited aborts, return control to the dialogue.
+- The 25-second recording limit still applies. Cloud capture also bounds the permission wait and closes a late media stream. Cloud transcription shows the existing processing copy and Stop cancels the upload without interpreting or saving.
+- Browser and cloud playback have a 30-second per-line watchdog when the provider fails to report completion. A cloud playback timeout uses the existing built-in fallback. These bounds were tested with simulated browser events, separate from physical microphone and provider quality checks.
