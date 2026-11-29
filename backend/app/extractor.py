@@ -147,16 +147,20 @@ def resolve(people: dict, found: list, text: str, category: str | None, months: 
 
 def danger_signs(text: str, category: str | None) -> list[str]:
     found = set()
-    for match, sign, phrase in matches(text, DANGERS):
+    for match, sign, _ in matches(text, DANGERS):
         if sign == "newborn_fever" and category != "newborn":
             continue
-        if " " not in phrase:
-            before = TOKEN_RE.findall(re.split(r"[,.!?।;]", text[:match.start()])[-1])[-2:]
-            # A native keyword may have a suffix attached to the same token.
-            tail = re.sub(r"^[^\s,.!?।;]*", "", text[match.end():])
-            after = TOKEN_RE.findall(re.split(r"[,.!?।;]", tail)[0])[:2]
-            if NEGATION.intersection(before + after):
-                continue
+        # A sign's internal wording is evidence, including "baby is not moving".
+        # Check external negation only, within the current punctuation-delimited clause.
+        prefix = re.split(r"[,.!?।;]", text[:match.start()])[-1]
+        before = TOKEN_RE.findall(re.split(r"\b(?:but|however|except)\b", prefix)[-1])
+        # Native keywords may have a suffix attached to the same token.
+        tail = re.sub(r"^[^\s,.!?।;]*", "", text[match.end():])
+        suffix = re.split(r"[,.!?।;]|\b(?:and|or|but|however|except)\b", tail)[0]
+        after = TOKEN_RE.findall(suffix)[:2]
+        coordinated = re.search(r"\b(?:no|without|denies)\s+\w+(?:\s+\w+){0,2}\s+or\s*$", prefix)
+        if NEGATION.intersection(before[-2:] + after) or coordinated:
+            continue
         found.add(sign)
     return [sign for sign in DANGERS if sign in found]
 

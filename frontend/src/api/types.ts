@@ -26,7 +26,7 @@ export interface Draft {
   source_text: string
 }
 
-export type Context = { draft: Draft; asking_field: Asking }
+export type Context = { draft: Draft; asking_field: Asking; final_visit?: VisitPayload }
 export type Command = 'stop' | 'back' | 'repeat' | 'cancel'
 export interface Interpretation {
   drafts: Draft[]
@@ -37,6 +37,8 @@ export interface Interpretation {
   command: Command | null
   correction_field: Field | null
   answered: boolean
+  confirmation_token?: string
+  confirmation_error?: NonNullable<ValidationBody['error']>
   llm?: { used: boolean; model: string | null; latency_ms: number | null; fallback_reason: string | null }
 }
 
@@ -51,9 +53,10 @@ export interface Health {
   limits: { daily_cap: number; used_today: number }
 }
 
-export type SavePayload = Pick<Draft, 'visit_date' | 'next_visit_date' | 'next_visit_place' | 'gestation_or_age_months' | 'services_given' | 'danger_signs'> & {
+export type VisitPayload = Pick<Draft, 'visit_date' | 'next_visit_date' | 'next_visit_place' | 'gestation_or_age_months' | 'services_given' | 'danger_signs'> & {
   idempotency_key: string; beneficiary_id: number; category: Category; activity: Activity; transcript: string; language: Lang
 }
+export type SavePayload = VisitPayload & { confirmation_token: string }
 type Followup = {
   id: number; visit_id: number; beneficiary_id: number; due_date: string; place: Place | null
   status: 'open' | 'done'; reminder_times: string[]
@@ -63,7 +66,7 @@ export type FollowupItem = Followup & {
 }
 export type SaveResult = {
   duplicate: boolean
-  visit: Omit<SavePayload, 'transcript' | 'language'> & { id: number; created_at: string; transcript: string | null; language: Lang | null }
+  visit: Omit<VisitPayload, 'transcript' | 'language'> & { id: number; created_at: string; transcript: string | null; language: Lang | null }
   followup: (Followup & { done_at: string | null }) | null
 }
-export type ValidationBody = { error?: { code: string; missing: string[]; invalid: Record<string, string> } }
+export type ValidationBody = { error?: { code: string; missing?: string[]; invalid?: Record<string, string> } }

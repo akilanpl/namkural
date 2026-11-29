@@ -7,6 +7,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from ..config import IST, request_clock
+from ..confirmation import fingerprint
 from ..db import request_connection, row_dict
 from ..models import (
     FOLLOW_UP_ACTIVITIES, Activity, Category, DangerSign, Language, Place, Service, VisitRequest,
@@ -65,6 +66,20 @@ def validate(payload: VisitRequest, existing, today: date, visit_date: date, cat
     return missing, invalid
 
 
+def resolve_visit(conn, payload: VisitRequest):
+    person_id = payload.beneficiary_id
+    existing = None
+    if person_id is not None and 0 < person_id <= 2**63 - 1:
+        existing = conn.execute("SELECT * FROM beneficiaries WHERE id = ?", (person_id,)).fetchone()
+    category = payload.category
+    if category is None:
+        if existing is not None:
+            category = existing["category"]
+        elif payload.create_beneficiary is not None:
+            category = payload.create_beneficiary.category
+    return existing, category
+
+
 def saved_response(conn: sqlite3.Connection, visit, duplicate: bool) -> JSONResponse:
     followup = conn.execute("SELECT * FROM followups WHERE visit_id = ?", (visit["id"],)).fetchone()
     return JSONResponse(
@@ -87,50 +102,53 @@ def save_visit(payload: VisitRequest, request: Request):
         if original is not None:
             return saved_response(conn, original, duplicate=True)
 
-        person_id = payload.beneficiary_id
-        existing = None
-        if person_id is not None and 0 < person_id <= 2**63 - 1:
-            existing = conn.execute("SELECT * FROM beneficiaries WHERE id = ?", (person_id,)).fetchone()
-        new_person = payload.create_beneficiary
-        category = payload.category
-        if category is None:
-            category = existing["category"] if existing else new_person.category if new_person else None
+        existing, category = resolve_visit(conn, payload)
         missing, invalid = validate(payload, existing, today, visit_date, category)
         if missing or invalid:
             return validation_error(missing, invalid)
 
-        if new_person is not None:
-            person_id = conn.execute(
-                "INSERT INTO beneficiaries (name, category, village, aliases) VALUES (?, ?, ?, ?)",
-                (new_person.name, new_person.category, new_person.village,
-                 json.dumps([new_person.name], ensure_ascii=False)),
-            ).lastrowid
+        bound = fingerprint(payload, visit_date, category)
+        with request.app.state.confirmations.authorize(payload.confirmation_token, bound):
+            response = insert_visit(conn, payload, visit_date, category, now)
+            conn.commit()
+        return response
 
-        due = payload.next_visit_date
-        due_text = due.isoformat() if due else None
-        visit_id = conn.execute(
-            """INSERT INTO visits
-               (idempotency_key, beneficiary_id, visit_date, category, activity, services_given,
-                danger_signs, gestation_or_age_months, next_visit_date, next_visit_place,
-                transcript, language, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (payload.idempotency_key, person_id, visit_date.isoformat(), category, payload.activity,
-             json.dumps(payload.services_given), json.dumps(payload.danger_signs),
-             payload.gestation_or_age_months, due_text, payload.next_visit_place,
-             payload.transcript, payload.language, now.isoformat()),
+
+def insert_visit(conn, payload: VisitRequest, visit_date: date, category: str, now: datetime):
+    person_id = payload.beneficiary_id
+    new_person = payload.create_beneficiary
+    if new_person is not None:
+        person_id = conn.execute(
+            "INSERT INTO beneficiaries (name, category, village, aliases) VALUES (?, ?, ?, ?)",
+            (new_person.name, new_person.category, new_person.village,
+             json.dumps([new_person.name], ensure_ascii=False)),
         ).lastrowid
 
-        if due is not None:
-            conn.execute(
-                """INSERT INTO followups (visit_id, beneficiary_id, due_date, place, reminder_times)
-                   VALUES (?, ?, ?, ?, ?)""",
-                (visit_id, person_id, due_text, payload.next_visit_place,
-                 json.dumps(compute_reminders(due, now))),
-            )
-        if payload.gestation_or_age_months is not None:
-            conn.execute(
-                "UPDATE beneficiaries SET gestation_or_age_months = ? WHERE id = ?",
-                (payload.gestation_or_age_months, person_id),
-            )
-        visit = conn.execute("SELECT * FROM visits WHERE id = ?", (visit_id,)).fetchone()
-        return saved_response(conn, visit, duplicate=False)
+    due = payload.next_visit_date
+    due_text = due.isoformat() if due else None
+    visit_id = conn.execute(
+        """INSERT INTO visits
+           (idempotency_key, beneficiary_id, visit_date, category, activity, services_given,
+            danger_signs, gestation_or_age_months, next_visit_date, next_visit_place,
+            transcript, language, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (payload.idempotency_key, person_id, visit_date.isoformat(), category, payload.activity,
+         json.dumps(payload.services_given), json.dumps(payload.danger_signs),
+         payload.gestation_or_age_months, due_text, payload.next_visit_place,
+         payload.transcript, payload.language, now.isoformat()),
+    ).lastrowid
+
+    if due is not None:
+        conn.execute(
+            """INSERT INTO followups (visit_id, beneficiary_id, due_date, place, reminder_times)
+               VALUES (?, ?, ?, ?, ?)""",
+            (visit_id, person_id, due_text, payload.next_visit_place,
+             json.dumps(compute_reminders(due, now))),
+        )
+    if payload.gestation_or_age_months is not None:
+        conn.execute(
+            "UPDATE beneficiaries SET gestation_or_age_months = ? WHERE id = ?",
+            (payload.gestation_or_age_months, person_id),
+        )
+    visit = conn.execute("SELECT * FROM visits WHERE id = ?", (visit_id,)).fetchone()
+    return saved_response(conn, visit, duplicate=False)

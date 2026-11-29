@@ -58,3 +58,42 @@ def visit_payload(first_utterance):
         "next_visit_place": "PHC",
         "now": "2026-12-02T10:00:00+05:30",
     }
+
+
+@pytest.fixture
+def confirm_visit(client):
+    from datetime import datetime
+
+    from app.config import IST, request_clock
+    from app.models import VisitRequest
+    from app.routes.visits import resolve_visit
+
+    def confirm(payload, *, text=None, draft_changes=None, asking_field="confirm", require_token=True):
+        visit = VisitRequest.model_validate(payload)
+        today, _ = request_clock(datetime.now(IST), visit.today, visit.now)
+        with connect(client.app.state.db_path) as conn:
+            existing, category = resolve_visit(conn, visit)
+        name = existing["name"] if existing else visit.create_beneficiary.name if visit.create_beneficiary else None
+        draft = dict(
+            beneficiary_id=visit.beneficiary_id, beneficiary_name=name, category=category,
+            activity=visit.activity, gestation_or_age_months=visit.gestation_or_age_months,
+            services_given=visit.services_given, danger_signs=visit.danger_signs,
+            visit_date=(visit.visit_date or today).isoformat(),
+            next_visit_date=payload.get("next_visit_date"), next_visit_place=visit.next_visit_place,
+            field_confidence={}, missing=[], ambiguous={}, source_text=visit.transcript or "",
+        )
+        language = visit.language or "en"
+        answer = text if text is not None else {"en": "yes", "ta": "ஆமாம்", "hi": "हाँ"}[language]
+        response = client.post("/api/interpret", json={
+            "transcript": answer, "language": language, "today": today.isoformat(),
+            "context": {"draft": {**draft, **(draft_changes or {})}, "asking_field": asking_field,
+                        "final_visit": payload},
+        })
+        assert response.status_code == 200
+        result = response.json()
+        if not require_token:
+            return result
+        assert result["intent"] == "confirm_yes" and result.get("confirmation_token")
+        return {**payload, "confirmation_token": result["confirmation_token"]}
+
+    return confirm

@@ -65,8 +65,8 @@ def test_interpret(client, first_utterance):
     assert draft["missing"] == ["next_visit_date"]
 
 
-def test_save_visit_and_retry(client, visit_payload, counts):
-    response = client.post("/api/visits", json=visit_payload)
+def test_save_visit_and_retry(client, visit_payload, counts, confirm_visit):
+    response = client.post("/api/visits", json=confirm_visit(visit_payload))
     assert response.status_code == 201
     saved = response.json()
     assert saved["duplicate"] is False
@@ -90,7 +90,7 @@ def test_save_visit_and_retry(client, visit_payload, counts):
     assert counts() == (8, 15, 15)
     assert client.get("/api/beneficiaries").json()[0]["gestation_or_age_months"] == 7
 
-    new_key = client.post("/api/visits", json={**visit_payload, "idempotency_key": "test-visit-02"})
+    new_key = client.post("/api/visits", json=confirm_visit({**visit_payload, "idempotency_key": "test-visit-02"}))
     assert new_key.status_code == 201
     assert new_key.json()["visit"]["id"] != saved["visit"]["id"]
     assert counts() == (8, 16, 16)
@@ -124,11 +124,11 @@ def test_visit_validation(client, counts, visit_payload, changes, missing, inval
     assert counts() == (8, 14, 14)
 
 
-def test_create_beneficiary(client, visit_payload, counts):
-    response = client.post("/api/visits", json={
+def test_create_beneficiary(client, visit_payload, counts, confirm_visit):
+    response = client.post("/api/visits", json=confirm_visit({
         **visit_payload, "beneficiary_id": None, "activity": "awareness", "next_visit_date": None,
         "create_beneficiary": {"name": "Example", "category": "other", "village": "Pudur"},
-    })
+    }))
     assert response.status_code == 201
     saved = response.json()
     assert saved["visit"]["beneficiary_id"] == 9

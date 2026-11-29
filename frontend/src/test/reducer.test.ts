@@ -17,6 +17,13 @@ const draft: Draft = { beneficiary_id: 1, beneficiary_name: 'Lakshmi', category:
   services_given: [], danger_signs: [], field_confidence: {}, missing: ['next_visit_date'], ambiguous: {}, source_text: demos.ta }
 const complete: Draft = { ...draft, next_visit_date: '2026-12-08', missing: [] }
 const uuid = '1234567890abcdef'
+const confirmationToken = 'test-confirmation-token'
+const finalVisit = {
+  idempotency_key: uuid, beneficiary_id: 1, category: 'pregnant', activity: 'follow_up',
+  visit_date: today, services_given: [], danger_signs: [], gestation_or_age_months: 7,
+  next_visit_date: '2026-12-08', next_visit_place: 'PHC', transcript: demos.ta, language: 'ta',
+}
+const approved = () => interpret('confirm_yes', { confirmation_token: confirmationToken })
 const final = (text: string): Event => ({ type: 'TRANSCRIPT_FINAL', text, confidence: null })
 const interpret = (intent: Interpretation['intent'], fields: Partial<Interpretation> = {}): Event => ({
   type: 'INTERPRETED',
@@ -75,16 +82,16 @@ it('S1 asks the missing date, reads back and saves only on spoken Yes', () => {
   expect(f.state.phase).toBe('confirming')
   expect(f.send({ type: 'KEY', uuid })).toEqual([])
   expect(f.send(final('ஆமாம்'))).toContainEqual({
-    type: 'interpret', transcript: 'ஆமாம்', language: 'ta', context: { draft: complete, asking_field: 'confirm' },
+    type: 'interpret', transcript: 'ஆமாம்', language: 'ta', context: { draft: complete, asking_field: 'confirm', final_visit: finalVisit },
   })
-  expect(f.send(interpret('confirm_yes'))).toContainEqual(expect.objectContaining({
-    type: 'save', payload: expect.objectContaining({ idempotency_key: uuid, next_visit_date: '2026-12-08' }),
+  expect(f.send(approved())).toContainEqual(expect.objectContaining({
+    type: 'save', payload: expect.objectContaining({ idempotency_key: uuid, next_visit_date: '2026-12-08', confirmation_token: confirmationToken }),
   }))
   expect(f.state.phase).toBe('saving')
   expect(f.send({ type: 'SAVED', response: saved })).toEqual([
     { type: 'speak', lines: [t.saved, t.remindersSet], afterSpeak: 'none' },
   ])
-  expect(f.state).toMatchObject({ phase: 'saved', results: [saved] })
+  expect(f.state).toMatchObject({ phase: 'saved', results: [saved], confirmationToken: null })
 })
 
 it('S2 asks which beneficiary and retains a narrowed set after an unresolved answer', () => {
@@ -125,7 +132,12 @@ it('S5 advances progress after saving the first draft', () => {
   expect(f.state).toMatchObject({ position: 1, total: 2, phase: 'confirming' })
   expect(effects).toContainEqual({ type: 'key' })
   f.send({ type: 'KEY', uuid })
-  f.send({ type: 'TAP_YES' })
+  expect(f.send({ type: 'TAP_YES' })).toContainEqual({
+    type: 'interpret', transcript: t.yes, language: 'ta',
+    context: { draft: complete, asking_field: 'confirm', final_visit: finalVisit },
+  })
+  expect(f.state.confirmationToken).toBeNull()
+  f.send(approved())
   expect(f.send({ type: 'SAVED', response: saved })).toContainEqual({
     type: 'speak', lines: [t.saved, 'லட்சுமி — அடுத்த PHC வருகை எப்போது?'], afterSpeak: 'listen',
   })
@@ -164,8 +176,8 @@ it('S8 rejects confirmation while clarifying and a duplicate confirmation while 
   expect(f.state.phase).toBe('clarifying')
   const { scenario: g } = begin(complete)
   g.send({ type: 'KEY', uuid })
-  expect(g.send(interpret('confirm_yes')).filter(effect => effect.type === 'save')).toHaveLength(1)
-  expect(g.send(interpret('confirm_yes'))).toEqual([])
+  expect(g.send(approved()).filter(effect => effect.type === 'save')).toHaveLength(1)
+  expect(g.send(approved())).toEqual([])
   expect(g.state.phase).toBe('saving')
 })
 
@@ -173,13 +185,15 @@ it('S9 repairs a 422 field and retries other failures using the original key', (
   const { scenario: f } = begin(complete)
   f.send({ type: 'KEY', uuid })
   f.send({ type: 'TAP_YES' })
+  f.send(approved())
   expect(f.send({ type: 'SAVE_FAILED', status: 422, body: {
     error: { code: 'validation_failed', missing: ['next_visit_date'], invalid: {} },
   } })).toContainEqual({ type: 'speak', lines: ['லட்சுமி — அடுத்த PHC வருகை எப்போது?'], afterSpeak: 'listen' })
   expect(f.state).toMatchObject({ phase: 'clarifying', asking: 'next_visit_date' })
   const { scenario: g } = begin(complete)
   g.send({ type: 'KEY', uuid })
-  const first = g.send({ type: 'TAP_YES' })
+  g.send({ type: 'TAP_YES' })
+  const first = g.send(approved())
   expect(g.send({ type: 'SAVE_FAILED', status: 500, body: {} })).toEqual([])
   expect(g.state).toMatchObject({ phase: 'confirming', notice: 'saveFailed', idempotencyKey: uuid })
   expect(g.send({ type: 'TAP_YES' })).toEqual(first)
@@ -196,4 +210,47 @@ it('S10 sends Demo input through the same interpretation effect', () => {
     type: 'interpret', language: 'ta', transcript: 'வர செவ்வாய்', context: { draft, asking_field: 'next_visit_date' },
   })
   expect(g.state).toMatchObject({ phase: 'interpreting', listenMode: 'answer' })
+})
+
+it('rejects unapproved confirmation and does not expose a token before approval', () => {
+  const { scenario: f } = begin(complete)
+  f.send({ type: 'KEY', uuid })
+  expect(f.state.confirmationToken).toBeNull()
+  const tap = f.send({ type: 'TAP_YES' })
+  expect(tap.some(effect => effect.type === 'save')).toBe(false)
+  const denied = f.send(interpret('confirm_yes'))
+  expect(denied.some(effect => effect.type === 'save')).toBe(false)
+  expect(f.state.confirmationToken).toBeNull()
+  expect(f.send(interpret('confirm_no')).some(effect => effect.type === 'save')).toBe(false)
+  expect(f.state.phase).toBe('correcting')
+})
+
+it.each(['cancel', 'correction', 'expiry', 'expired server response'] as const)(
+  'clears a pending token after %s', reason => {
+    const { scenario: f } = begin(complete)
+    f.send({ type: 'KEY', uuid })
+    f.send({ type: 'TAP_YES' })
+    f.send(approved())
+    expect(f.state.confirmationToken).toBe(confirmationToken)
+    if (reason === 'expired server response') {
+      f.send({ type: 'SAVE_FAILED', status: 409, body: { error: { code: 'confirmation_expired' } } })
+    } else {
+      f.send({ type: 'SAVE_FAILED', status: 500, body: {} })
+      if (reason === 'correction') f.send({ type: 'TAP_NO' })
+      else if (reason === 'expiry') f.send({ type: 'CONFIRMATION_EXPIRED' })
+      else f.send(interpret('command', { command: 'cancel' }))
+    }
+    expect(f.state.confirmationToken).toBeNull()
+  },
+)
+
+it('reopens the applicable correction when confirmation validation rejects the draft', () => {
+  const { scenario: f } = begin(complete)
+  f.send({ type: 'KEY', uuid })
+  f.send({ type: 'TAP_YES' })
+  const effects = f.send(interpret('confirm_yes', {
+    confirmation_error: { code: 'validation_failed', invalid: { next_visit_date: 'must_be_after_visit_date' } },
+  }))
+  expect(effects.some(effect => effect.type === 'save')).toBe(false)
+  expect(f.state).toMatchObject({ phase: 'clarifying', asking: 'next_visit_date', confirmationToken: null })
 })

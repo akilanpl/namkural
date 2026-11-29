@@ -72,6 +72,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
   let startRecognition: ReturnType<typeof setTimeout> | undefined
   let interpretation = 0
   let started = false
+  let confirmationExpiry: ReturnType<typeof setTimeout> | undefined
 
   function update(patch: Partial<Snapshot>) {
     snapshot = { ...snapshot, ...patch }
@@ -95,6 +96,12 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
     }
     const transition = reduce(before, event)
     update({ state: transition.state })
+    if (before.confirmationToken !== transition.state.confirmationToken) {
+      clearTimeout(confirmationExpiry)
+      if (transition.state.confirmationToken) {
+        confirmationExpiry = setTimeout(() => dispatch({ type: 'CONFIRMATION_EXPIRED' }), 600_000)
+      }
+    }
     if (before.lang !== transition.state.lang) {
       try { localStorage.setItem('namkural.lang', transition.state.lang) } catch { /* Optional persistence. */ }
     }

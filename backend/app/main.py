@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import IST, enabled
+from .confirmation import ConfirmationError, Confirmations
 from .db import connect
 from .providers.limits import CloudError, CloudLimits, error_response
 from .providers.tts_cache import TtsCache
@@ -45,7 +46,12 @@ def create_app(data_dir: str | Path | None = None, seed_today: date | None = Non
     application = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     application.state.db_path = db_path
     application.state.cloud_limits = CloudLimits()
+    application.state.confirmations = Confirmations()
     application.state.tts_cache = TtsCache(directory / "tts_cache")
+
+    @application.exception_handler(ConfirmationError)
+    async def handle_confirmation_error(_request: Request, error: ConfirmationError):
+        return JSONResponse({"error": {"code": error.code}}, status_code=409)
 
     @application.exception_handler(CloudError)
     async def handle_cloud_error(_request: Request, error: CloudError):

@@ -59,7 +59,7 @@ No request body. Returns all beneficiaries. Example response shape with one row:
 
 The required `transcript` accepts up to 2,000 characters, the required `language` is a language hint, and optional `today` is a date. The endpoint reads beneficiaries and returns drafts without database writes.
 
-Optional `context` carries a `draft` using the VisitDraft schema and an `asking_field` from `beneficiary`, `category`, `gestation_or_age_months`, `activity`, `next_visit_date`, `confirm`, or `correction_field`. Include the most recently returned draft for each turn. The server holds no dialogue state.
+Optional `context` carries a `draft` using the VisitDraft schema and an `asking_field` from `beneficiary`, `category`, `gestation_or_age_months`, `activity`, `next_visit_date`, `confirm`, or `correction_field`. Include the most recently returned draft for each turn. The client holds the dialogue draft. The server holds short-lived confirmation state in memory.
 
 - `intent` is `record_visit`, `answer`, `confirm_yes`, `confirm_no`, `command`, or `unknown`.
 - `command` is null or `stop`, `back`, `repeat`, or `cancel`. Commands take priority and require at most three tokens.
@@ -67,7 +67,8 @@ Optional `context` carries a `draft` using the VisitDraft schema and an `asking_
 - `answered` is true when the requested field was resolved, including correction field selection. Confirmation intent is separate from this flag.
 - Field answers return the merged draft in `drafts[0]` even when unresolved. The asked field may change. Other fields fill gaps, while services and danger signs merge as unique values. An unresolved beneficiary answer may return a narrower candidate set. Other contextual intents return an empty drafts array.
 - A context with no asking field yields `unknown` unless the short-command rule applies. Without context, a normal extraction yields `record_visit` when any drafts exist.
-- A no synonym anywhere takes priority over a yes synonym within the first three tokens. Confirmation interpretation never writes a visit. The client posts to `/api/visits` only after explicit confirmation.
+- A no synonym anywhere takes priority over a yes synonym within the first three tokens. Confirmation interpretation never writes a visit.
+- When `asking_field` is `confirm`, include `context.final_visit` with the exact proposed save payload, including its idempotency key and omitting the token. On deterministic `confirm_yes`, the server checks the draft is complete, unambiguous, matches the payload, and passes visit validation. Only then can the response include an opaque `confirmation_token`. The endpoint may return `confirmation_error` with `code: "validation_failed"`, `missing`, and `invalid` for a correctable invalid visit. An intent alone does not authorize saving.
 
 ```json
 {"transcript":"Sunita follow-up","language":"en","today":"2026-12-02"}
@@ -105,10 +106,10 @@ Example 200 response with the test clock enabled:
 
 ### POST /api/visits
 
-Provide an `idempotency_key` of 8–64 ASCII letters, digits, underscores or hyphens, exactly one of `beneficiary_id` or `create_beneficiary` (object with `name`, `category`, optional `village`), and `activity`. Optional additional fields are `visit_date`, `category`, `services_given`, `danger_signs`, `gestation_or_age_months`, `next_visit_date`, `next_visit_place`, `transcript`, `language`, `today`, and `now`.
+Provide an `idempotency_key` of 8–64 ASCII letters, digits, underscores or hyphens, exactly one of `beneficiary_id` or `create_beneficiary` (object with `name`, `category`, optional `village`), and `activity`. For a new save, also provide the `confirmation_token` returned by the affirmative interpretation request. Optional additional fields are `visit_date`, `category`, `services_given`, `danger_signs`, `gestation_or_age_months`, `next_visit_date`, `next_visit_place`, `transcript`, `language`, `today`, and `now`.
 
 ```json
-{"idempotency_key":"demo-visit-01","beneficiary_id":8,"activity":"follow_up","next_visit_date":"2026-12-08","today":"2026-12-02","now":"2026-12-02T10:00:00+05:30"}
+{"idempotency_key":"demo-visit-01","beneficiary_id":8,"activity":"follow_up","next_visit_date":"2026-12-08","today":"2026-12-02","now":"2026-12-02T10:00:00+05:30","confirmation_token":"<token returned by interpret>"}
 ```
 
 The visit date defaults to today, the category defaults to the selected beneficiary's category, and omitted arrays default to empty. Visit dates may be up to 30 days in the past. Follow-up activities require a next date, and any next date must be strictly after the visit date. The age or gestation range is 1–10 months for pregnant beneficiaries and 0–60 months otherwise, based on the effective visit category.
@@ -122,6 +123,15 @@ New keys return 201 with the saved visit and the follow-up row when a next date 
   "followup":{"id":15,"visit_id":15,"beneficiary_id":8,"due_date":"2026-12-08","place":null,"status":"open","reminder_times":["2026-12-07T08:00:00+05:30","2026-12-08T08:00:00+05:30"],"done_at":null}
 }
 ```
+
+Save workflow:
+
+1. Interpret the original visit and resolve any missing fields. Build the final save payload and reserve its idempotency key.
+2. Submit the affirmative answer (spoken, typed, or the affirmative tap) to `POST /api/interpret` with the completed draft, `asking_field: "confirm"`, and `final_visit`.
+3. Pass the returned token with the same payload to `POST /api/visits` within 10 minutes. The token binds the visit, its idempotency key, and the effective visit date and category. A successful new write consumes it. A failed transaction leaves it usable until expiry.
+4. An already committed idempotency key returns the original record without requiring an active token. A new visit uses a separate key and affirmative interaction.
+
+For a new save with valid visit fields, missing, unknown, expired, mismatched, or consumed tokens return HTTP 409 with `{"error":{"code":"confirmation_required"}}`, or respectively `confirmation_invalid`, `confirmation_expired`, `confirmation_mismatch`, or `confirmation_consumed`. Expired entries may already have been purged and then report `confirmation_invalid`. A restart clears pending tokens. Both cases require confirmation again. Tokens never appear in the visit or health response. Confirmation establishes that the server processed an affirmative interaction for a bound payload. It does not authenticate a caller or verify who spoke.
 
 Example 422 response:
 
@@ -187,7 +197,7 @@ Every `POST /api/interpret` response includes `llm` and `engine`. Example withou
 {"engine":"rules","llm":{"used":false,"model":null,"latency_ms":null,"fallback_reason":"no_key"}}
 ```
 
-`fallback_reason` is null or `no_key`, `skipped`, `timeout`, `rate_limited`, `cap`, `invalid_json`, `upstream_error`. Contextual turns, commands, and empty transcripts skip Groq. A usable proposal response sets `used: true` even if grounding discards every field. `engine: "rules+groq"` indicates that a grounded proposal contributed to the returned draft. Rules output and explicit confirmation remain authoritative.
+`fallback_reason` is null or `no_key`, `skipped`, `timeout`, `rate_limited`, `cap`, `invalid_json`, `upstream_error`. Contextual turns, commands, and empty transcripts skip Groq. A usable proposal response sets `used: true` even if grounding discards every field. `engine: "rules+groq"` indicates that a grounded proposal contributed to the returned draft. Rules output and explicit confirmation remain authoritative. Groq can only fill missing fields with field-specific evidence from the matched visit segment. Dates use deterministic phrase resolution. Only the deterministic extractor can add or retain a danger-sign flag.
 
 ### Server environment
 

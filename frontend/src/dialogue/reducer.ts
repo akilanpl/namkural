@@ -1,4 +1,4 @@
-import type { Asking, Draft, Field, Lang } from '../api/types'
+import type { Asking, Draft, Field, Lang, ValidationBody, VisitPayload } from '../api/types'
 import { confirmSentence, displayName, draftName, format } from '../i18n/format'
 import { placeLabels, strings } from '../i18n/strings'
 import { applyChoice, clearField, computeMissing, fields } from './missing'
@@ -7,7 +7,7 @@ import type { Effect, Event, State, Transition } from './types'
 export function initialState(lang: Lang = 'ta'): State {
   return {
     lang, phase: 'idle', listenMode: null, queue: [], position: 0, total: 0, asking: null,
-    failures: 0, chips: false, lines: [], interim: '', heard: '', idempotencyKey: null,
+    failures: 0, chips: false, lines: [], interim: '', heard: '', idempotencyKey: null, confirmationToken: null,
     results: [], beneficiaries: [], serverToday: '', notice: null, paused: false,
     afterSpeak: 'none', demoOpen: false,
   }
@@ -53,7 +53,7 @@ function question(state: State, field: Asking): string {
 
 function ask(state: State, field: Asking, prefix: string[] = []): Transition {
   const phase = field === 'confirm' ? 'confirming' : field === 'correction_field' ? 'correcting' : 'clarifying'
-  const next: State = { ...state, phase, asking: field, listenMode: 'answer', interim: '' }
+  const next: State = { ...state, phase, asking: field, listenMode: 'answer', interim: '', confirmationToken: null }
   const effects: Effect[] = [{ type: 'stopAudio' }]
   if (field === 'confirm' && !next.idempotencyKey) effects.push({ type: 'key' })
   return speak(next, [...prefix, question(next, field)], 'listen', ...effects)
@@ -87,27 +87,43 @@ function correction(state: State, field: Field | null): Transition {
   return field ? ask(replaceDraft(next, clearField(next.queue[0], field)), field) : ask(next, 'correction_field')
 }
 
-function confirm(state: State): Transition {
+function invalidField(error: ValidationBody['error']): Field | undefined {
+  if (!error) return undefined
+  const affected = [...(error.missing ?? []), ...Object.keys(error.invalid ?? {})]
+  const normalized = affected.map(item => item === 'beneficiary_id' ? 'beneficiary' : item)
+  return normalized.find((item): item is Field => fields.some(field => field === item))
+}
+
+function finalVisit(state: State): VisitPayload | undefined {
   const draft = state.queue[0]
   if (state.phase !== 'confirming' || state.asking !== 'confirm' || !state.idempotencyKey ||
-      !draft || draft.beneficiary_id === null || !draft.category || !draft.activity || computeMissing(draft).length) {
-    return result(state)
+      !draft || draft.beneficiary_id === null || !draft.category || !draft.activity ||
+      draft.ambiguous.beneficiary?.length || computeMissing(draft).length) {
+    return undefined
   }
   const { beneficiary_id, category, activity, visit_date, services_given, danger_signs,
     gestation_or_age_months, next_visit_date, next_visit_place, source_text } = draft
-  return result({ ...state, phase: 'saving', afterSpeak: 'none', notice: null, interim: '' }, { type: 'stopAudio' },
-    { type: 'save', payload: { idempotency_key: state.idempotencyKey, beneficiary_id, category, activity,
-      visit_date, services_given, danger_signs, gestation_or_age_months, next_visit_date, next_visit_place,
-      transcript: source_text, language: state.lang } })
+  return { idempotency_key: state.idempotencyKey, beneficiary_id, category, activity,
+    visit_date, services_given, danger_signs, gestation_or_age_months, next_visit_date, next_visit_place,
+    transcript: source_text, language: state.lang }
+}
+
+function confirm(state: State, token: string): Transition {
+  const payload = finalVisit(state)
+  if (!payload) return result(state)
+  return result({ ...state, confirmationToken: token, phase: 'saving', afterSpeak: 'none',
+    notice: null, interim: '' }, { type: 'stopAudio' },
+  { type: 'save', payload: { ...payload, confirmation_token: token } })
 }
 
 function transcript(state: State, text: string, confidence: number | null): Transition {
   if (state.phase === 'saving' || state.phase === 'interpreting') return result(state)
   if (!text.trim() || (confidence !== null && confidence < 0.6)) return failed(state)
   const context = state.listenMode === 'answer' && state.queue[0] && state.asking
-    ? { draft: state.queue[0], asking_field: state.asking } : undefined
+    ? { draft: state.queue[0], asking_field: state.asking,
+      ...(state.asking === 'confirm' && { final_visit: finalVisit(state) }) } : undefined
   // A confirmation turn remains confirming until its answer arrives, so save has one phase gate.
-  return result({ ...state, heard: text, interim: '', afterSpeak: 'none',
+  return result({ ...state, confirmationToken: null, heard: text, interim: '', afterSpeak: 'none',
     phase: state.phase === 'confirming' ? 'confirming' : 'interpreting' },
   { type: 'stopAudio' }, { type: 'interpret', transcript: text, language: state.lang, context })
 }
@@ -121,7 +137,7 @@ export function reduce(state: State, event: Event): Transition {
       if (state.asking) return result({ ...state, paused: false, listenMode: 'answer', afterSpeak: 'none' },
         { type: 'stopAudio' }, { type: 'listen', mode: 'answer' })
       return result({ ...state, phase: 'listening', listenMode: 'new_visit', paused: false, interim: '',
-        queue: [], asking: null, lines: [], heard: '', idempotencyKey: null, afterSpeak: 'none' },
+        queue: [], asking: null, lines: [], heard: '', idempotencyKey: null, confirmationToken: null, afterSpeak: 'none' },
       { type: 'stopAudio' }, { type: 'listen', mode: 'new_visit' })
     }
     case 'STOP_LISTENING': return result(state, { type: 'stopListening' })
@@ -162,7 +178,12 @@ export function reduce(state: State, event: Event): Transition {
           const danger = merged.danger_signs.some(sign => !state.queue[0].danger_signs.includes(sign))
           return proceed({ ...updated, failures: 0, chips: false }, danger ? [t.danger] : [])
         }
-        case 'confirm_yes': return confirm(next)
+        case 'confirm_yes': {
+          if (state.phase !== 'confirming') return result(state)
+          if (response.confirmation_token) return confirm(next, response.confirmation_token)
+          const field = invalidField(response.confirmation_error)
+          return field ? correction(next, field) : failed(next)
+        }
         case 'confirm_no': return state.phase === 'confirming' ? correction(next, response.correction_field) : result(state)
         case 'command': {
           const phase = state.asking === 'confirm' ? 'confirming' : state.asking === 'correction_field' ? 'correcting' :
@@ -172,7 +193,7 @@ export function reduce(state: State, event: Event): Transition {
             case 'repeat': return speak(restored, state.lines, state.asking && !state.paused ? 'listen' : 'none', { type: 'stopAudio' })
             case 'stop': return result({ ...restored, paused: true, afterSpeak: 'none' }, { type: 'stopAudio' })
             case 'cancel': return speak({ ...restored, phase: 'idle', queue: [], asking: null, listenMode: null,
-              position: 0, total: 0, failures: 0, chips: false, idempotencyKey: null, heard: '', interim: '' },
+              position: 0, total: 0, failures: 0, chips: false, idempotencyKey: null, confirmationToken: null, heard: '', interim: '' },
               [t.cancelled], 'none', { type: 'stopAudio' })
             case 'back':
               if (state.asking === 'confirm') return correction(restored, null)
@@ -192,11 +213,15 @@ export function reduce(state: State, event: Event): Transition {
       if (event.field === 'correction_field') return correction(state, event.value as Field)
       return proceed(replaceDraft({ ...state, chips: false, failures: 0 },
         applyChoice(state.queue[0], event.field, event.value, state.beneficiaries)))
-    case 'TAP_YES': return confirm(state)
+    case 'TAP_YES':
+      if (!finalVisit(state)) return result(state)
+      return state.confirmationToken ? confirm(state, state.confirmationToken) : transcript(state, t.yes, null)
+    case 'CONFIRMATION_EXPIRED':
+      return result({ ...state, confirmationToken: null })
     case 'TAP_NO': return state.phase === 'confirming' ? correction(state, null) : result(state)
     case 'SAVED': {
       if (state.phase !== 'saving') return result(state)
-      const next = { ...state, results: [...state.results, event.response], failures: 0 }
+      const next = { ...state, results: [...state.results, event.response], failures: 0, confirmationToken: null }
       if (state.queue.length > 1) return startDraft({ ...next, queue: state.queue.slice(1),
         position: state.position + 1, idempotencyKey: null }, [t.saved])
       return speak({ ...next, phase: 'saved', asking: null, listenMode: null, idempotencyKey: null },
@@ -205,15 +230,11 @@ export function reduce(state: State, event: Event): Transition {
     case 'SAVE_FAILED': {
       if (state.phase !== 'saving') return result(state)
       const error = event.body.error
-      if (event.status === 422 && error) {
-        const aliases: Record<string, Field> = { beneficiary_id: 'beneficiary' }
-        const rawField = [...error.missing, ...Object.keys(error.invalid)].find(item =>
-          fields.includes((aliases[item] ?? item) as Field))
-        if (rawField) {
-          const field = (aliases[rawField] ?? rawField) as Field
-          return correction(state, field)
-        }
+      if (event.status === 409 && error?.code.startsWith('confirmation_')) {
+        return ask({ ...state, notice: 'saveFailed' }, 'confirm')
       }
+      const field = event.status === 422 ? invalidField(error) : undefined
+      if (field) return correction(state, field)
       return result({ ...state, phase: 'confirming', notice: 'saveFailed', afterSpeak: 'none' })
     }
     case 'SET_LANG': return ['idle', 'saved'].includes(state.phase) ? result({ ...state, lang: event.lang }) : result(state)

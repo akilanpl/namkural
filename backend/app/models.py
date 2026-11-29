@@ -50,23 +50,11 @@ CorrectionField = Literal["beneficiary", "category", "gestation_or_age_months", 
 AskingField = Literal[CorrectionField, "confirm", "correction_field"]
 
 
-class DialogueContext(BaseModel):
-    draft: VisitDraft
-    asking_field: AskingField | None = None
-
-
 class DialogueResult(ExtractResult):
     intent: Literal["record_visit", "answer", "confirm_yes", "confirm_no", "command", "unknown"]
     command: Literal["stop", "back", "repeat", "cancel"] | None = None
     correction_field: CorrectionField | None = None
     answered: bool = False
-
-
-class InterpretRequest(BaseModel):
-    transcript: str = Field(max_length=2000)
-    language: Language
-    today: date | None = None
-    context: DialogueContext | None = None
 
 
 class CreateBeneficiary(BaseModel):
@@ -91,3 +79,17 @@ class VisitRequest(BaseModel):
     language: str | None = None
     today: date | None = None
     now: datetime | None = None
+    confirmation_token: str | None = Field(default=None, max_length=128)
+
+
+class DialogueContext(BaseModel):
+    draft: VisitDraft
+    asking_field: AskingField | None = None
+    final_visit: VisitRequest | None = None
+
+
+class InterpretRequest(BaseModel):
+    transcript: str = Field(max_length=2000)
+    language: Language
+    today: date | None = None
+    context: DialogueContext | None = None

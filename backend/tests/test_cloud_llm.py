@@ -36,7 +36,7 @@ def test_l01_no_key(client, monkeypatch):
 
 
 @pytest.mark.parametrize(("proposal", "field", "expected", "changed"), [
-    ({"activity": "awareness", "evidence": {"activity": "Talked with the family"}}, "activity", "awareness", True),
+    ({"activity": "awareness", "evidence": {"activity": "Talked with the family"}}, "activity", None, False),
     ({"services_given": ["iron_tablet"]}, "services_given", [], False),
     ({"activity": "referral", "evidence": {"activity": "never said"}}, "activity", None, False),
     ({"activity": "invented", "evidence": {"activity": "Talked with the family"}}, "activity", None, False),
@@ -66,11 +66,12 @@ def test_l02_to_l06(client, monkeypatch, proposal, field, expected, changed):
         assert result["drafts"][0]["field_confidence"][field] == 0.6
 
 
-def test_l07_unions_danger_signs(client, monkeypatch):
+def test_l07_preserves_only_rules_danger_signs(client, monkeypatch):
     enable(monkeypatch)
     stub(client, lambda _: reply({"danger_signs": ["convulsions"], "evidence": {"danger_signs": "whole body shook"}}))
     result = ask(client, "Sunita has bleeding; her whole body shook")
-    assert result["drafts"][0]["danger_signs"] == ["bleeding", "convulsions"]
+    assert result["drafts"][0]["danger_signs"] == ["bleeding"]
+    assert result["engine"] == "rules" and result["llm"]["used"]
 
 
 @pytest.mark.parametrize(("upstream", "reason"), [(None, "timeout"), (429, "rate_limited"), (200, "invalid_json")])
@@ -101,7 +102,9 @@ def test_l11_schema_retry(client, monkeypatch):
         return reply({"activity": "awareness", "evidence": {"activity": "Talked with the family"}})
 
     stub(client, handler)
-    assert ask(client)["engine"] == "rules+groq"
+    result = ask(client)
+    assert result["engine"] == "rules" and result["llm"]["used"]
+    assert result["llm"]["fallback_reason"] is None
     assert formats == ["json_schema", "json_object"]
 
 

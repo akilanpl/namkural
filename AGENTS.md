@@ -12,6 +12,8 @@ Voice-first visit recording for ASHA workers (hackathon prototype). Demo languag
 9. Do not ask questions. Pick the simplest option and log it in docs/DECISIONS.md.
 10. Never claim something passed unless you ran it and saw it pass.
 11. User-visible strings come only from frontend/src/i18n/strings.ts.
+12. A new visit requires a one-use, server-issued confirmation token bound to the final payload. Existing idempotent retries return their original record.
+13. Only deterministic rules can flag danger signs. Preserve negation and use neutral record-review wording without clinical instructions.
 ## Commands
 Tests: scripts/test.sh | Run: docker compose up --build | Clean-clone check: scripts/clean_clone_test.sh
 ## Phases
