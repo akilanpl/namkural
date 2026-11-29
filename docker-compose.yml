@@ -3,7 +3,7 @@ services:
   app:
     build: .
     ports:
-      - "8000:8000"
+      - "${NAMKURAL_PORT:-8000}:8000"
     volumes:
       - namkural_data:/data
     restart: unless-stopped
@@ -16,7 +16,7 @@ services:
       RESEED_ON_START: ${RESEED_ON_START:-false}
       ALLOW_TIME_OVERRIDE: ${ALLOW_TIME_OVERRIDE:-false}
       GROQ_FALLBACK_MODEL: ${GROQ_FALLBACK_MODEL:-openai/gpt-oss-20b}
-      SARVAM_TTS_SPEAKER: ${SARVAM_TTS_SPEAKER:-ritu}
+      SARVAM_TTS_SPEAKER: ${SARVAM_TTS_SPEAKER:-ishita}
       SARVAM_TTS_PACE: ${SARVAM_TTS_PACE:-0.95}
       CLOUD_RATE_PER_MIN: ${CLOUD_RATE_PER_MIN:-30}
       CLOUD_DAILY_CAP: ${CLOUD_DAILY_CAP:-400}

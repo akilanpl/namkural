@@ -29,7 +29,7 @@ class CloudConfig:
         self.groq_fallback_model = os.getenv("GROQ_FALLBACK_MODEL", "openai/gpt-oss-20b")
         self.stt_model = os.getenv("SARVAM_STT_MODEL", "saaras:v4")
         self.tts_model = os.getenv("SARVAM_TTS_MODEL", "bulbul:v3")
-        self.speaker = os.getenv("SARVAM_TTS_SPEAKER", "ritu")
+        self.speaker = os.getenv("SARVAM_TTS_SPEAKER", "ishita")
         self.pace = float(os.getenv("SARVAM_TTS_PACE", "0.95"))
         self.rate = int(os.getenv("CLOUD_RATE_PER_MIN", "30"))
         self.cap = int(os.getenv("CLOUD_DAILY_CAP", "400"))

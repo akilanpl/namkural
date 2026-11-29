@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-step="preflight Docker and port 8000"
+port="${NAMKURAL_PORT:-8000}"
+step="preflight Docker and port $port"
 docker --version
 docker compose version
 docker info >/dev/null
-if command -v lsof >/dev/null && lsof -nP -iTCP:8000 -sTCP:LISTEN; then
-  printf 'Failed: port 8000 already has a listener.\n' >&2
+if command -v lsof >/dev/null && lsof -nP -iTCP:"$port" -sTCP:LISTEN; then
+  printf 'Failed: port %s already has a listener.\n' "$port" >&2
   exit 1
 fi
 

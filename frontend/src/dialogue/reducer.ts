@@ -36,8 +36,13 @@ function question(state: State, field: Asking): string {
       const first = state.beneficiaries.find(person => person.id === candidates[0].id)
       return format(t.askWhich, {
         name: first ? displayName(first, state.lang) : candidates[0].name,
-        items: candidates.map(person => person.husband_name
-          ? format(t.whichItem, { h: person.husband_name }) : person.village ?? '').filter(Boolean).join(' '),
+        items: candidates.map(person => {
+          const registered = state.beneficiaries.find(entry => entry.id === person.id)
+          const partner = state.manualTurns && state.lang === 'ta'
+            ? registered?.husband_aliases.find(alias => /[\u0b80-\u0bff]/.test(alias)) ?? person.husband_name
+            : person.husband_name
+          return partner ? format(t.whichItem, { h: partner }) : person.village ?? ''
+        }).filter(Boolean).join(' '),
       })
     }
     case 'category': return t.askCategory
@@ -76,9 +81,13 @@ function failed(state: State): Transition {
   const chips = failures >= 2
   const phase = state.asking === 'confirm' ? 'confirming' : state.asking === 'correction_field' ? 'correcting' :
     state.asking ? 'clarifying' : chips ? 'idle' : 'listening'
+  if (state.manualTurns && chips) {
+    return result({ ...state, failures, chips: true, phase, interim: '', demoOpen: true,
+      afterSpeak: 'none', lines: [...(state.asking ? [question(state, state.asking)] : []), strings[state.lang].typeCorrection] })
+  }
   return speak({ ...state, failures, chips, phase, interim: '',
     demoOpen: state.demoOpen || (chips && state.listenMode === 'new_visit') },
-  [strings[state.lang].retry], chips ? 'none' : 'listen')
+  [state.manualTurns && state.asking ? question(state, state.asking) : strings[state.lang].retry], chips ? 'none' : 'listen')
 }
 
 function correction(state: State, field: Field | null): Transition {
@@ -118,7 +127,7 @@ function confirm(state: State, token: string): Transition {
 
 function transcript(state: State, text: string, confidence: number | null): Transition {
   if (state.phase === 'saving' || state.phase === 'interpreting') return result(state)
-  if (!text.trim() || (confidence !== null && confidence < 0.6)) return failed(state)
+  if (!text.trim() || (confidence !== null && confidence < 0.6)) return failed(state.manualTurns ? { ...state, heard: text } : state)
   const context = state.listenMode === 'answer' && state.queue[0] && state.asking
     ? { draft: state.queue[0], asking_field: state.asking,
       ...(state.asking === 'confirm' && { final_visit: finalVisit(state) }) } : undefined
@@ -156,9 +165,8 @@ export function reduce(state: State, event: Event): Transition {
         demoOpen: true, chips: Boolean(state.asking), afterSpeak: 'none' })
     }
     case 'STT_ERROR': {
-      if (event.code === 'cloud') return result(state)
       const notice: Notice = {
-        network: 'speechNetwork', unsupported: 'unsupported', denied: 'micDenied',
+        silent: 'speechSilent', cloud: 'transcriptionFailed', network: 'speechNetwork', unsupported: 'unsupported', denied: 'micDenied',
         'service-blocked': 'speechBlocked', 'no-mic': 'noMic', other: 'speechInterrupted',
       }[event.code] as Notice
       return result({ ...state, notice, demoOpen: true, afterSpeak: 'none', interim: '',
@@ -249,14 +257,14 @@ export function reduce(state: State, event: Event): Transition {
     case 'DEMO_UTTERANCE': {
       if (state.phase === 'interpreting' || state.phase === 'saving') return result(state)
       const newVisit = !state.asking
-      return transcript({ ...state, lang: event.lang, paused: false,
+      return transcript({ ...state, lang: event.lang, paused: false, notice: state.manualTurns ? null : state.notice,
         listenMode: newVisit ? 'new_visit' : 'answer', ...(newVisit && { phase: 'listening', queue: [], asking: null }) },
       event.text, null)
     }
     case 'BENEFICIARIES_LOADED': return result({ ...state, beneficiaries: event.beneficiaries })
     case 'SERVER_TODAY': return result({ ...state, serverToday: event.today })
     case 'NOTICE': return result({ ...state, notice: event.notice,
-      demoOpen: state.demoOpen || ['micDenied', 'unsupported', 'network'].includes(event.notice) })
+      demoOpen: state.demoOpen || ['micDenied', 'unsupported', 'network', 'voiceUnavailable'].includes(event.notice) })
     case 'TOGGLE_DEMO': return result({ ...state, demoOpen: !state.demoOpen })
     case 'KEY': return result({ ...state, idempotencyKey: state.idempotencyKey ?? event.uuid })
   }

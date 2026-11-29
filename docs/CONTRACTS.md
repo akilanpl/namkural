@@ -216,3 +216,17 @@ Every `POST /api/interpret` response includes `llm` and `engine`. Example withou
 | `LLM_TIMEOUT_S` | `6` |
 
 The per-IP bucket is shared across upstream requests. The first forwarded IP takes precedence over the socket peer. The daily counter advances for actual upstream attempts, including retries, and resets at IST midnight or app restart.
+
+### Voice Core turn options
+
+- The browser app sends `explicit_identity: true` to `POST /api/interpret`.
+  This mode uses registered identity evidence, leaves shared names ambiguous,
+  and reports the current category only when supported by this dialogue. The
+  flag defaults to false for existing API clients.
+- `POST /api/stt?complete=true` accepts audio-only WebM/Opus from MediaRecorder,
+  bounded to 4 MiB. It reads container timestamps and routes clips within the
+  REST limit to REST and longer clips to Sarvam Batch. The recorder limit is
+  two minutes. The server allows one second for encoder and timer overhead.
+  The final response also reports `duration_ms` (a conservative container
+  estimate) and `transport` (`rest` or `batch`). The original upload contract
+  remains available for existing clients.

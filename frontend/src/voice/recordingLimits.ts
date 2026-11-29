@@ -1,0 +1,2 @@
+export const MAX_RECORDING_MS = 120_000
+export const RECORDING_WARNING_MS = 105_000

@@ -11,13 +11,14 @@ from ..config import CloudConfig
 from ..db import list_beneficiaries, request_connection
 from ..models import Language
 from ..providers.limits import CloudError, outbound_client, reserve
-from ..providers.sarvam_stt import keyterms, transcribe
+from ..providers.recorded_audio import webm_duration_ms
+from ..providers.sarvam_stt import keyterms, transcribe, transcribe_batch
 
 router = APIRouter()
 MAX_AUDIO = 2 * 1024 * 1024
 
 
-async def parse_upload(request: Request):
+async def parse_upload(request: Request, max_audio: int):
     media_type, options = parse_options_header(request.headers.get("content-type", ""))
     boundary = options.get(b"boundary")
     if media_type != b"multipart/form-data" or not boundary or len(boundary) > 70:
@@ -53,7 +54,7 @@ async def parse_upload(request: Request):
     def part_data(chunk, start, end):
         if field not in (b"file", b"language"):
             return
-        if len(data) + end - start > (MAX_AUDIO if field == b"file" else 8):
+        if len(data) + end - start > (max_audio if field == b"file" else 8):
             raise CloudError("too_large", 413) if field == b"file" else CloudError("invalid_upload", 422)
         extend(data, chunk, start, end)
 
@@ -81,7 +82,7 @@ async def parse_upload(request: Request):
     try:
         async for chunk in request.stream():
             received += len(chunk)
-            if received > MAX_AUDIO + 16384:
+            if received > max_audio + 16384:
                 raise CloudError("too_large", 413)
             parser.write(chunk)
         parser.finalize()
@@ -93,12 +94,29 @@ async def parse_upload(request: Request):
 
 
 @router.post("/stt")
-async def stt(request: Request, client: httpx.AsyncClient = Depends(outbound_client)):
+async def stt(request: Request, complete: bool = False, client: httpx.AsyncClient = Depends(outbound_client)):
     config = CloudConfig()
     if not config.sarvam_key:
         raise CloudError("key_not_set", 503)
-    audio, language = await parse_upload(request)
+    audio, language = await parse_upload(request, 4 * 1024 * 1024 if complete else MAX_AUDIO)
+    duration = None
+    if complete:
+        try:
+            if audio[2].split(";")[0].lower() != "audio/webm":
+                raise ValueError("unsupported audio type")
+            duration = webm_duration_ms(audio[1])
+            audio = ("visit.webm", audio[1], "audio/webm")
+        except ValueError:
+            raise CloudError("invalid_upload", 422) from None
+        if duration > 121_000:
+            raise CloudError("audio_too_long", 422)
     with request_connection(request) as conn:
         people = list_beneficiaries(conn)
     reserve(request, config)
-    return await transcribe(client, config, audio, language, keyterms(people, language))
+    terms = keyterms(people, language)
+    method = transcribe_batch if duration is not None and duration > 30_000 else transcribe
+    result = await method(client, config, audio, language, terms)
+    if complete:
+        result["duration_ms"] = round(duration)
+        result["transport"] = "batch" if method is transcribe_batch else "rest"
+    return result

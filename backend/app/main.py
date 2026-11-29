@@ -21,6 +21,9 @@ from .seed import seed
 
 SCHEMA = Path(__file__).with_name("schema.sql")
 LOG = logging.getLogger("uvicorn.error")
+# Outbound HTTP logs must never include signed Batch storage URLs.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 def create_app(data_dir: str | Path | None = None, seed_today: date | None = None) -> FastAPI:

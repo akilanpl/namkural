@@ -50,7 +50,7 @@ def best_matches(tokens: list[str], aliases: list[str]) -> float:
     )
 
 
-def mentions(text: str, beneficiaries: list) -> list[dict[int, float]]:
+def mentions(text: str, beneficiaries: list, *, prefer_full_alias: bool = False) -> list[dict[int, float]]:
     tokens = TOKEN_RE.findall(normalize(text))
     aliases = [
         (person["id"], [TOKEN_RE.findall(normalize(name))
@@ -60,16 +60,20 @@ def mentions(text: str, beneficiaries: list) -> list[dict[int, float]]:
     groups = []
     for start in range(len(tokens)):
         scores = {}
+        exact_long = set()
         for person_id, names in aliases:
-            score = max((alias_score(tokens, start, name) for name in names), default=0.0)
+            matches_at_start = [(alias_score(tokens, start, name), len(name)) for name in names]
+            score = max((score for score, _ in matches_at_start), default=0.0)
+            if prefer_full_alias and any(score == 1 and length > 1 for score, length in matches_at_start):
+                exact_long.add(person_id)
             if score:
                 scores[person_id] = score
         if scores:
-            groups.append(scores)
+            groups.append({key: score for key, score in scores.items() if not exact_long or key in exact_long})
     return groups
 
 
-def segments(transcript: str, beneficiaries: list, all_mentions: list) -> list[tuple[str, list]]:
+def segments(transcript: str, beneficiaries: list, all_mentions: list, *, prefer_full_alias: bool = False) -> list[tuple[str, list]]:
     if len({frozenset(mention) for mention in all_mentions}) < 2:
         return [(transcript, all_mentions)]
 
@@ -89,7 +93,7 @@ def segments(transcript: str, beneficiaries: list, all_mentions: list) -> list[t
         start, end = span
         if start == end:
             continue
-        found = mentions(transcript[start:end], beneficiaries)
+        found = mentions(transcript[start:end], beneficiaries, prefer_full_alias=prefer_full_alias)
         if not found:
             if previous_keys:
                 for key in previous_keys:
@@ -118,7 +122,21 @@ def segments(transcript: str, beneficiaries: list, all_mentions: list) -> list[t
     return result
 
 
-def resolve(people: dict, found: list, text: str, category: str | None, months: int | None):
+def relationship_match(tokens: list[str], person: dict) -> bool:
+    names = [person["name"], *person["aliases"]]
+    partners = [person["husband_name"], *person["husband_aliases"]]
+    phrases = []
+    for name in names:
+        for partner in filter(None, partners):
+            phrases.extend((f"{name} wife of {partner}", f"{partner} wife {name}",
+                            f"{name} {partner}-oda manaivi", f"{name} {partner} oda manaivi",
+                            f"{name} {partner} மனைவி", f"{name} {partner} மனைவியா",
+                            f"{partner} மனைவி {name}"))
+    return best_matches(tokens, phrases) == 1.0
+
+
+def resolve(people: dict, found: list, text: str, category: str | None, months: int | None,
+            explicit_identity: bool = False):
     scores = defaultdict(float)
     for group in found:
         for person_id, score in group.items():
@@ -129,6 +147,24 @@ def resolve(people: dict, found: list, text: str, category: str | None, months: 
         return None, None, {}
     tokens = TOKEN_RE.findall(text)
     initial_count = len(candidates)
+    if explicit_identity:
+        relationships = [person for person in candidates if relationship_match(tokens, person)]
+        if relationships:
+            candidates = relationships
+        else:
+            strongest = max(scores.values())
+            exact_aliases = [person for person in candidates if scores[person["id"]] == strongest
+                             and any(" " in alias and best_matches(tokens, [alias]) == 1
+                                     for alias in [person["name"], *person["aliases"]])]
+            if exact_aliases:
+                candidates = exact_aliases
+            elif strongest - min(scores.values()) >= 0.19:
+                candidates = [person for person in candidates if scores[person["id"]] == strongest]
+        if len(candidates) == 1 and (relationships or scores[candidates[0]["id"]] >= 0.9):
+            person = candidates[0]
+            return person, scores[person["id"]], {}
+        return None, None, {"beneficiary": [Candidate.model_validate(person) for person in candidates]}
+
     for applicable, predicate in (
         (category is not None, lambda person: person["category"] == category),
         (months is not None, lambda person: person["gestation_or_age_months"] is not None),
@@ -165,8 +201,22 @@ def danger_signs(text: str, category: str | None) -> list[str]:
     return [sign for sign in DANGERS if sign in found]
 
 
-def choose_activity(text: str, category: str | None, services: set[str]) -> str | None:
-    explicit = {activity for _, activity, _ in matches(text, ACTIVITIES)}
+def affirmative_terms(text: str, vocabulary: dict, strict: bool) -> set[str]:
+    selected = set()
+    for match, value, _ in matches(text, vocabulary):
+        if strict:
+            prefix = re.split(r"[,.!?।;]|\b(?:but|however)\b", text[:match.start()])[-1]
+            suffix = re.split(r"[,.!?।;]|\b(?:and|or|but|however)\b", text[match.end():])[0]
+            before = TOKEN_RE.findall(prefix)[-3:]
+            after = TOKEN_RE.findall(suffix)[:3]
+            if NEGATION.intersection(before + after):
+                continue
+        selected.add(value)
+    return selected
+
+
+def choose_activity(text: str, category: str | None, services: set[str], *, strict: bool = False) -> str | None:
+    explicit = affirmative_terms(text, ACTIVITIES, strict)
     if services & VACCINES:
         explicit.add("immunisation")
     if category == "pregnant" and services & ANC_SERVICES:
@@ -179,16 +229,17 @@ def choose_activity(text: str, category: str | None, services: set[str]) -> str 
     return None
 
 
-def extract(transcript: str, language: str, beneficiaries: list, today: date) -> ExtractResult:
+def extract(transcript: str, language: str, beneficiaries: list, today: date, *, explicit_identity: bool = False) -> ExtractResult:
     if not normalize(transcript):
         return ExtractResult(drafts=[], warnings=["empty_transcript"])
 
     people = {person["id"]: person for person in beneficiaries}
     drafts = []
     warnings = []
-    for source, found in segments(transcript, beneficiaries, mentions(transcript, beneficiaries)):
+    all_mentions = mentions(transcript, beneficiaries, prefer_full_alias=explicit_identity)
+    for source, found in segments(transcript, beneficiaries, all_mentions, prefer_full_alias=explicit_identity):
         text = normalize(source)
-        values = {category for _, category, _ in matches(text, CATEGORIES)}
+        values = affirmative_terms(text, CATEGORIES, explicit_identity)
         category = next((category for category in CATEGORIES if category in values), None)
         explicit_category = category is not None
         months_values = [value for _, value, unit in quantities(text) if unit == "month" and value <= 60]
@@ -196,11 +247,11 @@ def extract(transcript: str, language: str, beneficiaries: list, today: date) ->
         if len(set(months_values)) > 1 and "multiple_month_values" not in warnings:
             warnings.append("multiple_month_values")
 
-        person, name_confidence, ambiguous = resolve(people, found, text, category, months)
-        if person and category is None:
+        person, name_confidence, ambiguous = resolve(people, found, text, category, months, explicit_identity)
+        if person and category is None and not explicit_identity:
             category = person["category"]
-        services = {service for _, service, _ in matches(text, SERVICES)}
-        activity = choose_activity(text, category, services)
+        services = affirmative_terms(text, SERVICES, explicit_identity)
+        activity = choose_activity(text, category, services, strict=explicit_identity)
         dangers = danger_signs(text, category)
         visit_date, next_date = find_dates(text, today)
         if not any((found, category, activity, services, dangers, visit_date, next_date)):

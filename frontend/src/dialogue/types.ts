@@ -2,10 +2,11 @@ import type { Asking, Beneficiary, Context, Draft, Field, Interpretation, Lang, 
 import type { SttError } from '../voice/types'
 
 export type Mode = 'new_visit' | 'answer'
-export type Notice = 'micDenied' | 'noMic' | 'speechBlocked' | 'speechNetwork' | 'speechInterrupted' | 'speechSilent' | 'unsupported' | 'network' | 'noVoice' | 'saveFailed' | 'cloudFallback' | 'cloudLimit'
+export type Notice = 'voiceUnavailable' | 'transcriptionFailed' | 'micDenied' | 'noMic' | 'speechBlocked' | 'speechNetwork' | 'speechInterrupted' | 'speechSilent' | 'unsupported' | 'network' | 'noVoice' | 'saveFailed' | 'cloudFallback' | 'cloudLimit'
 export type Phase = 'idle' | 'listening' | 'interpreting' | 'clarifying' | 'confirming' | 'correcting' | 'saving' | 'saved' | 'error'
 export interface State {
   lang: Lang
+  manualTurns?: boolean
   phase: Phase
   listenMode: Mode | null
   queue: Draft[]

@@ -2,7 +2,7 @@ import re
 from datetime import date
 
 from ..dates import find_dates
-from ..extractor import choose_activity, mentions, resolve
+from ..extractor import affirmative_terms, choose_activity, mentions, resolve
 from ..lexicon import CATEGORIES, PLACES, SERVICES, matches
 from ..models import FOLLOW_UP_ACTIVITIES, VisitDraft
 from ..numbers import TOKEN_RE, normalize, parse_number
@@ -122,7 +122,7 @@ def destination(drafts, proposal, people):
 
 
 def merge(drafts: list[VisitDraft], proposals: list[dict], transcript: str, beneficiaries: list,
-          today: date) -> tuple[list[VisitDraft], bool]:
+          today: date, *, allow_identity: bool = True) -> tuple[list[VisitDraft], bool]:
     merged = [draft.model_copy(deep=True) for draft in drafts]
     people = {person["id"]: person for person in beneficiaries}
     used = set()
@@ -135,7 +135,20 @@ def merge(drafts: list[VisitDraft], proposals: list[dict], transcript: str, bene
         if target is None or target in used:
             continue
         draft = merged[target] if drafts else None
-        values = ground(proposal, draft.source_text if draft else transcript, people, today, draft)
+        source = draft.source_text if draft else transcript
+        values = ground(proposal, source, people, today, draft)
+        if not allow_identity:
+            text = normalize(source)
+            allowed_services = affirmative_terms(text, SERVICES, True)
+            category = draft.category if draft else None
+            if values.get("category") not in affirmative_terms(text, CATEGORIES, True):
+                values.pop("category", None)
+            if values.get("activity") != choose_activity(text, category or values.get("category"), allowed_services, strict=True):
+                values.pop("activity", None)
+            if "services_given" in values:
+                values["services_given"] = [service for service in values["services_given"] if service in allowed_services]
+            values.pop("beneficiary_id", None)
+            values.pop("beneficiary_name", None)
         if not any(value is not None and value != [] for value in values.values()):
             continue
         if draft is None:

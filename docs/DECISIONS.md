@@ -77,3 +77,29 @@ A browser recognition network error identifies the failed speech-service
 communication. Permission, input level, and the underlying connectivity cause
 require independent desktop checks. A live getUserMedia stream would verify
 device access for that origin, while Web Speech owns its own capture path.
+
+### Voice Core v1
+
+The app defaults to one MediaRecorder turn and analyses the same stream.
+The configurable silence threshold defaults to eight seconds of quiet after
+speech, with a 200 ms hangover. Users can finish manually or discard the turn
+at any time before interpretation. The two-minute cap is shown while recording
+and the UI warns 15 seconds before finishing. Keyless startup offers typed Demo.
+Browser speech is an explicit Settings fallback with browser-managed endpointing.
+Only the final transcript reaches interpretation. Prompts finish before the
+worker starts the next turn. The UI does not auto-restart capture.
+
+The new interpretation option avoids inferring identity from a health category
+or age. Older API callers, including the protected F01 fixture, preserve their
+existing contract. The server retains the original source text and existing
+field-confidence metadata. Live fields distinguish recognized data from
+missing values and unresolved identity.
+
+Cloud audio stays in NamKural memory. Sarvam REST receives short clips. Longer
+clips use Sarvam Batch, including signed provider storage for the upload and
+result. Provider retention and deletion behaviour are unverified. The server
+does not log signed URLs, audio, transcripts, or provider response bodies.
+Groq can receive the transcript and minimal candidate context on eligible
+turns. Existing confirmed visit transcript storage and the TTS response cache
+remain in use. Bulbul v3 Ishita is the new default candidate with pace 0.95.
+Display lines are reused for TTS with Tamil pronunciation substitutions.

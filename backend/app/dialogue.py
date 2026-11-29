@@ -2,7 +2,7 @@ from datetime import date
 from typing import get_args
 
 from .dates import find_dates
-from .extractor import best_matches, choose_activity, danger_signs, extract, mentions
+from .extractor import affirmative_terms, best_matches, choose_activity, danger_signs, extract, mentions
 from .lexicon import CATEGORIES, COMMANDS, DANGERS, FIELD_WORDS, NO, PLACES, SERVICES, YES, matches
 from .models import FOLLOW_UP_ACTIVITIES, Candidate, DialogueContext, DialogueResult, Service
 from .numbers import TOKEN_RE, normalize, parse_number, quantities
@@ -13,7 +13,7 @@ def matching_field(text: str):
     return next((field for field in FIELD_WORDS if field in found), None)
 
 
-def beneficiary_answer(text, draft, beneficiaries):
+def beneficiary_answer(text, draft, beneficiaries, *, explicit_identity=False):
     ambiguous = draft.ambiguous.get("beneficiary", [])
     allowed = {candidate.id for candidate in ambiguous}
     people = [person for person in beneficiaries if not allowed or person["id"] in allowed]
@@ -48,19 +48,19 @@ def beneficiary_answer(text, draft, beneficiaries):
         setattr(draft, field, value)
         draft.field_confidence[field] = score
     draft.ambiguous.pop("beneficiary", None)
-    if draft.category is None:
+    if draft.category is None and not explicit_identity:
         draft.category = person["category"]
         draft.field_confidence["category"] = 0.7
     return True
 
 
-def apply_answer(text, draft, asking, beneficiaries, today):
-    categories = {category for _, category, _ in matches(text, CATEGORIES)}
+def apply_answer(text, draft, asking, beneficiaries, today, *, explicit_identity=False):
+    categories = affirmative_terms(text, CATEGORIES, explicit_identity)
     category = next((item for item in CATEGORIES if item in categories), None)
     months = next((value for _, value, unit in quantities(text) if unit == "month" and value <= 60), None)
     if asking == "gestation_or_age_months" and months is None:
         months = parse_number(text)
-    services = {service for _, service, _ in matches(text, SERVICES)}
+    services = affirmative_terms(text, SERVICES, explicit_identity)
     _, next_date = find_dates(text, today)
     places = list(matches(text, PLACES))
     answered = False
@@ -73,14 +73,14 @@ def apply_answer(text, draft, asking, beneficiaries, today):
         return field == asking
 
     if asking == "beneficiary":
-        answered = beneficiary_answer(text, draft, beneficiaries)
+        answered = beneficiary_answer(text, draft, beneficiaries, explicit_identity=explicit_identity)
     answered |= assign("category", category)
     if asking != "beneficiary" and draft.beneficiary_id is None:
-        beneficiary_answer(text, draft, beneficiaries)
+        beneficiary_answer(text, draft, beneficiaries, explicit_identity=explicit_identity)
     low, high = (1, 10) if draft.category == "pregnant" else (0, 60)
     if months is not None and low <= months <= high:
         answered |= assign("gestation_or_age_months", months)
-    answered |= assign("activity", choose_activity(text, draft.category, services))
+    answered |= assign("activity", choose_activity(text, draft.category, services, strict=explicit_identity))
     answered |= assign("next_visit_date", next_date)
     assign("next_visit_place", places[-1][1] if places else None)
 
@@ -102,7 +102,7 @@ def apply_answer(text, draft, asking, beneficiaries, today):
 
 
 def interpret_turn(transcript: str, language: str, beneficiaries: list, today: date,
-                   context: DialogueContext | None = None) -> DialogueResult:
+                   context: DialogueContext | None = None, *, explicit_identity: bool = False) -> DialogueResult:
     text = normalize(transcript)
     tokens = list(TOKEN_RE.finditer(text))
     if len(tokens) <= 3:
@@ -110,7 +110,7 @@ def interpret_turn(transcript: str, language: str, beneficiaries: list, today: d
         if command:
             return DialogueResult(intent="command", command=command, drafts=[], warnings=[])
     if context is None:
-        result = extract(transcript, language, beneficiaries, today)
+        result = extract(transcript, language, beneficiaries, today, explicit_identity=explicit_identity)
         return DialogueResult(**result.model_dump(), intent="record_visit" if result.drafts else "unknown")
     asking = context.asking_field
     if asking == "confirm":
@@ -124,6 +124,6 @@ def interpret_turn(transcript: str, language: str, beneficiaries: list, today: d
         return DialogueResult(intent="answer", correction_field=field, answered=field is not None, drafts=[], warnings=[])
     elif asking:
         draft = context.draft.model_copy(deep=True)
-        answered = apply_answer(text, draft, asking, beneficiaries, today)
+        answered = apply_answer(text, draft, asking, beneficiaries, today, explicit_identity=explicit_identity)
         return DialogueResult(intent="answer", answered=answered, drafts=[draft], warnings=[])
     return DialogueResult(intent="unknown", drafts=[], warnings=[])

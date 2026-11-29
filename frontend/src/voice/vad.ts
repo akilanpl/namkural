@@ -38,3 +38,22 @@ export function detect(state: Vad, { tMs, rms }: { tMs: number; rms: number }): 
   }
   return { state: next }
 }
+
+// Track the lower envelope of background noise. Uncertain amplitude keeps the
+// turn open, so a worker can always finish manually in a noisy location.
+export const AUTO_STOP_SILENCE_MS = 8000
+export const initialTurnVad = { floor: 0.003, loudSince: null as number | null, lastSpeech: null as number | null }
+
+export function detectTurn(state: typeof initialTurnVad, tMs: number, rms: number, silenceMs = AUTO_STOP_SILENCE_MS) {
+  const threshold = Math.max(0.006, state.floor * (state.lastSpeech === null ? 3 : 1.8))
+  const loud = rms >= threshold
+  const loudSince = loud ? state.loudSince ?? tMs : null
+  const lastSpeech = loud && (state.lastSpeech !== null || tMs - (loudSince ?? tMs) >= 150)
+    ? tMs : state.lastSpeech
+  const floor = loud ? state.floor : state.floor + (rms - state.floor) * 0.04
+  return {
+    state: { floor, loudSince, lastSpeech },
+    speech: lastSpeech !== null,
+    ended: lastSpeech !== null && tMs - lastSpeech >= Math.min(10_000, Math.max(5000, silenceMs)) + 200,
+  }
+}

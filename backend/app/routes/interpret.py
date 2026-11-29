@@ -58,7 +58,7 @@ async def interpret(payload: InterpretRequest, request: Request, response: Respo
     today, _ = request_clock(clock, payload.today)
     with request_connection(request) as conn:
         people = list_beneficiaries(conn)
-    result = interpret_turn(payload.transcript, payload.language, people, today, payload.context)
+    result = interpret_turn(payload.transcript, payload.language, people, today, payload.context, explicit_identity=payload.explicit_identity)
     config = CloudConfig()
     engine = "rules"
     if payload.context is not None or not normalize(payload.transcript) or result.intent == "command":
@@ -68,7 +68,8 @@ async def interpret(payload: InterpretRequest, request: Request, response: Respo
     else:
         proposals, llm = await propose(client, request, config, payload.transcript, payload.language, people, today)
         if proposals:
-            drafts, contributed = merge(result.drafts, proposals, payload.transcript, people, today)
+            drafts, contributed = merge(result.drafts, proposals, payload.transcript, people, today,
+                                        allow_identity=not payload.explicit_identity)
             if contributed:
                 result.drafts = drafts
                 result.intent = "record_visit"

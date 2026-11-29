@@ -93,3 +93,4 @@ class InterpretRequest(BaseModel):
     language: Language
     today: date | None = None
     context: DialogueContext | None = None
+    explicit_identity: bool = False

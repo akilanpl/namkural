@@ -1,19 +1,20 @@
 import type { Lang } from '../api/types'
 
 export const locale: Record<Lang, string> = { ta: 'ta-IN', hi: 'hi-IN', en: 'en-IN' }
-export type SttError = 'denied' | 'service-blocked' | 'no-mic' | 'network' | 'unsupported' | 'other' | 'cloud'
+export type SttError = 'silent' | 'denied' | 'service-blocked' | 'no-mic' | 'network' | 'unsupported' | 'other' | 'cloud'
 export interface SttHandlers {
   onInterim(text: string): void
   onFinal(result: { text: string; confidence: number | null }): void
   onSilence(): void
   onProcessing?(): void
   onError(code: SttError, detail?: string): void
+  onRecording?(elapsedMs: number, speech: boolean): void
   onLevel?(level: number): void
 }
 export interface SttProvider {
   id: string
   isSupported(): boolean
-  start(options: { lang: Lang; maxMs: number }, handlers: SttHandlers): void
+  start(options: { lang: Lang; maxMs: number; silenceMs?: number }, handlers: SttHandlers): void
   stop(): void
   abort(): void
 }

@@ -5,6 +5,8 @@ import { browserStt } from '../voice/browserStt'
 import { browserTts } from '../voice/browserTts'
 import { chooseProviders, isCloudLimit } from '../voice/providerSelector'
 import type { Preference } from '../voice/providerSelector'
+import { AUTO_STOP_SILENCE_MS } from '../voice/vad'
+import { MAX_RECORDING_MS } from '../voice/recordingLimits'
 import { sarvamStt } from '../voice/sarvamStt'
 import { sarvamTts } from '../voice/sarvamTts'
 import type { SttProvider, TtsProvider } from '../voice/types'
@@ -17,6 +19,10 @@ export interface Snapshot {
   followups: FollowupItem[] | null
   listening: boolean
   processingAudio: boolean
+  speaking: boolean
+  extracting: boolean
+  recording: { elapsedMs: number; speech: boolean } | null
+  silenceMs: number
   level: number | null
   line: number | null
   preference: Preference
@@ -37,14 +43,14 @@ function key(): string {
     Array.from({ length: 4 }, () => Math.floor(Math.random() * 2 ** 32).toString(16).padStart(8, '0')).join('')
 }
 
-export function createController(stt: SttProvider = browserStt(), tts: TtsProvider = browserTts()) {
+export function createController(stt: SttProvider = browserStt(), tts: TtsProvider = browserTts(), completeTurns = false) {
   let preference: Preference = 'cloud'
   try {
     if (localStorage.getItem('namkural.engine') === 'builtin') preference = 'builtin'
   } catch { /* Optional persistence. */ }
   let cloudFailures = 0
   let lastFailure: string | undefined
-  const remoteStt = sarvamStt()
+  const remoteStt = sarvamStt(completeTurns)
   const remoteTts = sarvamTts(tts, recordCloudFailure)
   let activeStt = stt
   let microphoneStarted = false
@@ -67,12 +73,14 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
       update({ providers: select(snapshot.health) })
     }
   }
-  let snapshot: Snapshot = { state: initialState(loadLang()), health: null, followups: null,
-    listening: false, processingAudio: false, level: null, line: null, preference, providers: select(null), engine: null }
+  let snapshot: Snapshot = { state: { ...initialState(loadLang()), manualTurns: completeTurns }, health: null, followups: null,
+    listening: false, processingAudio: false, speaking: false, extracting: false, recording: null, silenceMs: AUTO_STOP_SILENCE_MS, level: null, line: null, preference, providers: select(null), engine: null }
   const listeners = new Set<() => void>()
   let gap: ReturnType<typeof setTimeout>
   let startRecognition: ReturnType<typeof setTimeout> | undefined
   let interpretation = 0
+  let audioTurn = 0
+  let extraction: AbortController | undefined
   let started = false
   let confirmationExpiry: ReturnType<typeof setTimeout> | undefined
 
@@ -82,15 +90,21 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
   }
 
   function stopAudio() {
+    audioTurn += 1
+    interpretation += 1
+    extraction?.abort()
+    extraction = undefined
     clearTimeout(gap)
     clearTimeout(startRecognition)
     startRecognition = undefined
     activeStt.abort()
     remoteTts.stop()
-    update({ listening: false, processingAudio: false, level: null, line: null })
+    update({ listening: false, processingAudio: false, speaking: false, extracting: false, recording: null, level: null, line: null })
   }
 
   function dispatch(event: Event) {
+    if (completeTurns && (snapshot.listening || snapshot.processingAudio || snapshot.speaking || snapshot.extracting) &&
+        ['DEMO_UTTERANCE', 'TAP_YES', 'TAP_NO', 'TAP_CHOICE', 'MIC_TAP'].includes(event.type)) return
     const before = snapshot.state
     if ((event.type === 'MIC_TAP' || event.type === 'DEMO_UTTERANCE') && !before.asking &&
         (before.phase === 'idle' || before.phase === 'saved' || before.phase === 'error')) {
@@ -108,8 +122,6 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
     if (before.lang !== transition.state.lang) {
       try { localStorage.setItem('namkural.lang', transition.state.lang) } catch { /* Optional persistence. */ }
     }
-    // Any replacement prompt or save invalidates an outstanding interpretation.
-    if (transition.effects.some(effect => effect.type === 'stopAudio')) interpretation += 1
     transition.effects.forEach(effect => run(effect))
   }
 
@@ -131,37 +143,49 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
       case 'key': dispatch({ type: 'KEY', uuid: key() }); break
       case 'listen': {
         stopAudio()
-        const remote = !forceBuiltin && snapshot.providers.stt === 'sarvam'
+        const remote = !forceBuiltin && (completeTurns
+          ? snapshot.preference === 'cloud' && Boolean(snapshot.health?.keys.sarvam)
+          : snapshot.providers.stt === 'sarvam')
         const provider = remote ? remoteStt : stt
         if (!provider.isSupported()) {
-          if (!remote) return dispatch({ type: 'STT_ERROR', code: 'unsupported' })
+          if (!remote || completeTurns) return dispatch({ type: 'STT_ERROR', code: 'unsupported' })
           recordCloudFailure()
           return run(effect, true)
         }
         activeStt = provider
         update({ listening: true })
         beep()
+        const current = audioTurn
         const terminal = (event: Event) => {
-          update({ listening: false, processingAudio: false, level: null })
+          if (current !== audioTurn) return
+          audioTurn += 1
+          update({ listening: false, processingAudio: false, recording: null, level: null })
           dispatch(event)
         }
         startRecognition = setTimeout(() => {
           startRecognition = undefined
-          provider.start({ lang: snapshot.state.lang, maxMs: 25_000 }, {
-            onInterim: text => dispatch({ type: 'INTERIM', text }),
+          provider.start({ lang: snapshot.state.lang, maxMs: completeTurns && remote ? MAX_RECORDING_MS : 25_000, silenceMs: snapshot.silenceMs }, {
+            onInterim: text => { if (current === audioTurn && !completeTurns) dispatch({ type: 'INTERIM', text }) },
             onFinal: final => {
+              if (current !== audioTurn) return
               if (remote) recordCloudSuccess()
               terminal({ type: 'TRANSCRIPT_FINAL', ...final })
             },
-            onSilence: () => terminal({ type: 'SILENCE' }),
-            onProcessing: () => update({ listening: false, processingAudio: true, level: null }),
+            onSilence: () => terminal(completeTurns ? { type: 'STT_ERROR', code: 'silent' } : { type: 'SILENCE' }),
+            onProcessing: () => {
+              if (current === audioTurn) update({ listening: false, processingAudio: true, recording: null, level: null })
+            },
+            onRecording: (elapsedMs, speech) => {
+              if (current === audioTurn) update({ recording: { elapsedMs, speech } })
+            },
             onError: (code, detail) => {
-              if (remote && code === 'cloud') {
+              if (current !== audioTurn) return
+              if (!completeTurns && remote && code === 'cloud') {
                 recordCloudFailure(detail)
                 run(effect, true)
               } else terminal({ type: 'STT_ERROR', code })
             },
-            onLevel: level => update({ level }),
+            onLevel: level => { if (current === audioTurn) update({ level }) },
           })
         }, 140)
         break
@@ -172,26 +196,43 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
         const remote = snapshot.providers.tts === 'sarvam'
         const provider = remote ? remoteTts : tts
         const failuresBefore = cloudFailures
-        provider.speak(effect.lines, lang, {
-          onLine: line => update({ line }),
+        const current = audioTurn
+        const lines = lang === 'ta' && completeTurns
+          ? effect.lines.map(line => line.replaceAll('PHC', 'பி.எச்.சி.').replaceAll('follow-up', 'தொடர் வருகை'))
+          : effect.lines
+        update({ speaking: true })
+        provider.speak(lines, lang, {
+          onLine: line => { if (current === audioTurn) update({ line }) },
           onDone: () => {
-            update({ line: null })
+            if (current !== audioTurn) return
+            update({ line: null, speaking: false })
             if (remote && failuresBefore === cloudFailures) recordCloudSuccess()
             if (!provider.hasVoice(lang) && !snapshot.state.notice) dispatch({ type: 'NOTICE', notice: 'noVoice' })
-            if (microphoneStarted) gap = setTimeout(() => dispatch({ type: 'TTS_DONE' }), 300)
+            if (microphoneStarted && !completeTurns) gap = setTimeout(() => dispatch({ type: 'TTS_DONE' }), 300)
           },
         })
         break
       }
       case 'interpret': {
         const request = ++interpretation
-        void api.interpret(effect.transcript, effect.language, effect.context).then(response => {
-          if (request === interpretation) {
+        if (completeTurns) {
+          extraction = new AbortController()
+          update({ extracting: true })
+        }
+        void api.interpret(effect.transcript, effect.language, effect.context,
+          completeTurns || undefined, extraction?.signal).then(response => {
+          if (request === interpretation && !extraction?.signal.aborted) {
+            extraction = undefined
+            update({ extracting: false })
             if (!effect.context) update({ engine: response.engine })
             dispatch({ type: 'INTERPRETED', response })
           }
         }).catch(() => {
-          if (request === interpretation) dispatch({ type: 'INTERPRET_FAILED' })
+          if (request === interpretation && !extraction?.signal.aborted) {
+            extraction = undefined
+            update({ extracting: false })
+            dispatch({ type: 'INTERPRET_FAILED' })
+          }
         })
         break
       }
@@ -214,6 +255,9 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
       listeners.add(listener)
       return () => { listeners.delete(listener) }
     },
+    setSilenceMs(value: number) {
+      if (Number.isFinite(value) && value >= 5000 && value <= 10_000) update({ silenceMs: value })
+    },
     setPreference(value: Preference) {
       preference = value
       try { localStorage.setItem('namkural.engine', value) } catch { /* Optional persistence. */ }
@@ -225,14 +269,30 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
       void api.health().then(health => {
         const providers = select(health)
         update({ health, providers })
-        if (providers.stt === 'browser' && !stt.isSupported()) dispatch({ type: 'NOTICE', notice: 'unsupported' })
+        if (!completeTurns && providers.stt === 'browser' && !stt.isSupported()) dispatch({ type: 'NOTICE', notice: 'unsupported' })
         if (!snapshot.state.serverToday) dispatch({ type: 'SERVER_TODAY', today: health.now.slice(0, 10) })
       }).catch(() => dispatch({ type: 'NOTICE', notice: 'network' }))
       void api.beneficiaries().then(beneficiaries => dispatch({ type: 'BENEFICIARIES_LOADED', beneficiaries }))
         .catch(() => dispatch({ type: 'NOTICE', notice: 'network' }))
       refreshFollowups()
     },
+    finish() {
+      if (!snapshot.listening) return
+      dispatch({ type: 'STOP_LISTENING' })
+    },
+    cancel() {
+      if (!snapshot.listening && !snapshot.processingAudio) return
+      microphoneStarted = false
+      dispatch({ type: 'CANCEL_AUDIO' })
+    },
     mic() {
+      if (completeTurns) {
+        if (snapshot.listening || snapshot.processingAudio || snapshot.speaking || snapshot.extracting) return
+        if (snapshot.preference === 'cloud' && !snapshot.health?.keys.sarvam) {
+          dispatch({ type: 'NOTICE', notice: 'voiceUnavailable' })
+          return
+        }
+      }
       if (snapshot.listening || snapshot.processingAudio) {
         microphoneStarted = false
         dispatch({ type: 'CANCEL_AUDIO' })
@@ -244,6 +304,10 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
     },
     stopAudio,
   }
+}
+
+export function createVoiceCoreController() {
+  return createController(undefined, undefined, true)
 }
 
 export type Controller = ReturnType<typeof createController>
