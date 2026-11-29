@@ -21,6 +21,8 @@ export interface Draft {
   visit_date: string
   services_given: Service[]
   danger_signs: Danger[]
+  field_conflicts?: Field[]
+  field_provenance?: Record<string, 'rules' | 'groq' | 'user_corrected'>
   field_evidence?: Record<string, { text: string; kind: 'explicit' | 'normalized' }>
   field_confidence: Record<string, number>
   missing: Field[]

@@ -24,6 +24,7 @@ export function ConversationScreen({ snapshot, dispatch, onMic, onFinish, onCanc
       <FieldCards draft={draft} lang={state.lang} people={state.beneficiaries} />
     </>}
     {(state.interim || state.heard) && <p className="break-words text-sm text-slate-700">{t.heardLabel}: {state.interim || state.heard}</p>}
+    {snapshot.groqFallback && <p role="status" className="text-sm text-slate-600">{t.groqFallbackRules}</p>}
     {engine && <p className="text-sm text-slate-600">{format(t.understandingStatus, { engine })}</p>}
     {!controlsBusy && <Chips state={state} dispatch={dispatch} />}
     {!controlsBusy && state.phase === 'confirming' && <div className="grid grid-cols-2 gap-2">

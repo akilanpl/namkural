@@ -13,7 +13,7 @@ export function computeMissing(draft: Draft): Field[] {
   if (draft.activity && followupActivities.includes(draft.activity) && draft.next_visit_date === null) {
     missing.push('next_visit_date')
   }
-  return missing
+  return [...new Set([...missing, ...(draft.field_conflicts ?? [])])]
 }
 
 export function clearField(draft: Draft, field: Field): Draft {
@@ -41,5 +41,7 @@ export function applyChoice(draft: Draft, field: Field, value: string | number, 
       category: draft.category ?? (explicitIdentity ? null : person.category), ambiguous: {}, field_confidence }
   }
   field_confidence[field] = 1
-  return { ...draft, [field]: value, field_confidence }
+  return { ...draft, [field]: value, field_confidence,
+    ...(draft.field_conflicts && { field_conflicts: draft.field_conflicts.filter(conflict => conflict !== field) }),
+    ...(draft.field_provenance && { field_provenance: { ...draft.field_provenance, [field]: 'user_corrected' as const } }) }
 }

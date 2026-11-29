@@ -1,6 +1,8 @@
 // NEEDS NATIVE REVIEW
 const common = {
   appName: 'NamKural – நம் குரல்', progress: '{i} / {n}',
+  groqDisclosure: 'Cloud interpretation is on. Final transcript text may be sent to Groq.',
+  groqFallbackRules: 'Cloud interpretation was unavailable for this turn. NamKural used its rules.',
   searchBeneficiary: 'Search register by name', unmatchedBeneficiary: 'I could not match {name}. Check the name or search the register.',
   editTranscript: 'Correct visit transcript', originalTranscript: 'Original transcript', correctedTranscript: 'Corrected visit text',
   weakSignal: 'The microphone signal is low. Try moving a little closer.',
@@ -67,6 +69,8 @@ export const strings = {
   en,
   ta: {
     ...common,
+    groqDisclosure: 'புரிந்துகொள்ளும் மேகச் சேவை இயக்கத்தில் உள்ளது. இறுதி உரை Groq சேவைக்கு அனுப்பப்படலாம்.',
+    groqFallbackRules: 'இந்த முறை மேகச் சேவை கிடைக்கவில்லை. நம் குரலின் விதிகள் பயன்படுத்தப்பட்டன.',
     searchBeneficiary: 'பெயரை வைத்து பதிவேட்டில் தேடுங்கள்', unmatchedBeneficiary: '{name} என்ற பெயர் பதிவேட்டில் பொருந்தவில்லை. பெயரைச் சரிபாருங்கள் அல்லது தேடுங்கள்.',
     editTranscript: 'வருகை உரையைத் திருத்து', originalTranscript: 'முதலில் கேட்டது', correctedTranscript: 'திருத்திய வருகை உரை',
     weakSignal: 'மைக்ரோஃபோன் ஒலி குறைவாக உள்ளது. சற்று அருகில் பேசிப் பாருங்கள்.',

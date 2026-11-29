@@ -28,6 +28,7 @@ export interface Snapshot {
   preference: Preference
   providers: ReturnType<typeof chooseProviders>
   engine: 'rules' | 'rules+groq' | null
+  groqFallback: boolean
 }
 
 export function canChangeVoiceEngine(snapshot: Snapshot): boolean {
@@ -79,7 +80,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
     }
   }
   let snapshot: Snapshot = { state: { ...initialState(loadLang()), manualTurns: completeTurns }, health: null, followups: null,
-    listening: false, processingAudio: false, speaking: false, extracting: false, recording: null, silenceMs: AUTO_STOP_SILENCE_MS, level: null, line: null, preference, providers: select(null), engine: null }
+    listening: false, processingAudio: false, speaking: false, extracting: false, recording: null, silenceMs: AUTO_STOP_SILENCE_MS, level: null, line: null, preference, providers: select(null), engine: null, groqFallback: false }
   const listeners = new Set<() => void>()
   let gap: ReturnType<typeof setTimeout>
   let startRecognition: ReturnType<typeof setTimeout> | undefined
@@ -113,7 +114,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
     const before = snapshot.state
     if ((event.type === 'MIC_TAP' || event.type === 'DEMO_UTTERANCE') && !before.asking &&
         (before.phase === 'idle' || before.phase === 'saved' || before.phase === 'error')) {
-      update({ engine: null })
+      update({ engine: null, groqFallback: false })
     }
     const transition = reduce(before, event)
     if (transition.state.phase === 'idle' || transition.state.phase === 'saved') microphoneStarted = false
@@ -224,12 +225,16 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
           extraction = new AbortController()
           update({ extracting: true })
         }
-        void api.interpret(effect.transcript, effect.language, effect.context,
-          completeTurns || undefined, extraction?.signal).then(response => {
+        const args = [effect.transcript, effect.language, effect.context,
+          completeTurns || undefined, extraction?.signal] as const
+        const corrected = !effect.context && snapshot.state.correctedTranscript === effect.transcript
+        const pending = corrected ? api.interpret(...args, true) : api.interpret(...args)
+        void pending.then(response => {
           if (request === interpretation && !extraction?.signal.aborted) {
             extraction = undefined
             update({ extracting: false })
-            if (!effect.context) update({ engine: response.engine })
+            if (!effect.context) update({ engine: response.engine, groqFallback:
+              snapshot.providers.llmLabel === 'groq' && Boolean(response.llm?.fallback_reason) && !response.llm?.used })
             dispatch({ type: 'INTERPRETED', response })
           }
         }).catch(() => {

@@ -15,7 +15,7 @@ export function Header({ snapshot, onLang, onPreference, onSilence }: {
   const voiceChoice = preference
   const cloudStt = preference === 'cloud' && health?.keys.sarvam
   const badge = cloudStt
-    ? health?.keys.groq ? t.cloudActive : format(t.speechStatus, { engine: t.saaras })
+    ? providers.llmLabel === 'groq' ? t.cloudActive : format(t.speechStatus, { engine: t.saaras })
     : preference === 'builtin' ? t.builtInMode : health ? t.voiceUnavailable : null
   const enabled = (state.phase === 'idle' || state.phase === 'saved') && !snapshot.speaking
   return <header className="border-b border-teal-900/10 px-5 pt-6 pb-4">
@@ -34,6 +34,7 @@ export function Header({ snapshot, onLang, onPreference, onSilence }: {
         </button>)}
     </div>
     {badge && <p className="mt-3 rounded-xl bg-teal-950/5 px-3 py-2 text-sm text-teal-950">{badge}</p>}
+    {providers.llmLabel === 'groq' && <p className="mt-2 text-xs text-slate-600">{t.groqDisclosure}</p>}
     {settings && <section className="mt-3 rounded-xl border border-teal-900/15 bg-white p-3 text-sm">
       <fieldset disabled={!canChangeVoiceEngine(snapshot)}>
         <legend className="font-semibold">{t.voiceEngine}</legend>

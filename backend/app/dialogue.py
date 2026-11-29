@@ -81,7 +81,10 @@ def apply_answer(text, draft, asking, beneficiaries, today, *, explicit_identity
             return False
         setattr(draft, field, value)
         draft.field_confidence[field] = 1.0
+        if field == asking and field in draft.field_conflicts:
+            draft.field_conflicts.remove(field)
         if explicit_identity:
+            draft.field_provenance[field] = "user_corrected"
             draft.field_evidence[field] = FieldEvidence(text=text, kind="normalized")
         return field == asking
 
@@ -116,6 +119,7 @@ def apply_answer(text, draft, asking, beneficiaries, today, *, explicit_identity
     ) if value is None]
     if draft.activity in FOLLOW_UP_ACTIVITIES and draft.next_visit_date is None:
         draft.missing.append("next_visit_date")
+    draft.missing = list(dict.fromkeys([*draft.missing, *draft.field_conflicts]))
     return answered
 
 

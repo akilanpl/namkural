@@ -11,7 +11,7 @@ export function chooseProviders({ health, preference, cloudFailures, lastFailure
   const voice = configured && cloudFailures < 2 ? 'sarvam' : 'browser'
   return {
     stt: voice, tts: voice,
-    llmLabel: health?.keys.groq ? 'groq' : 'rules',
+    llmLabel: health?.providers?.llm ?? 'rules',
     notice: configured && cloudFailures ? isCloudLimit(lastFailure) ? 'cloudLimit' : 'cloudFallback' : null,
   } as const
 }

@@ -46,6 +46,8 @@ class VisitDraft(BaseModel):
     source_text: str
     beneficiary_mention: str | None = None
     field_evidence: dict[str, FieldEvidence] = Field(default_factory=dict)
+    field_provenance: dict[str, Literal["rules", "groq", "user_corrected"]] = Field(default_factory=dict)
+    field_conflicts: list[str] = Field(default_factory=list)
 
 
 class ExtractResult(BaseModel):
@@ -101,3 +103,4 @@ class InterpretRequest(BaseModel):
     today: date | None = None
     context: DialogueContext | None = None
     explicit_identity: bool = False
+    transcript_corrected: bool = False

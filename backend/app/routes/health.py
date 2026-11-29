@@ -19,6 +19,6 @@ def health(request: Request):
         "status": "ok", "app": "namkural", "version": "0.1.0", "db": "ok",
         "keys": {"sarvam": bool(config.sarvam_key), "groq": bool(config.groq_key)},
         "now": now.isoformat(),
-        "providers": {"stt": voice, "llm": "groq" if config.groq_key else "rules", "tts": voice},
+        "providers": {"stt": voice, "llm": "groq" if config.groq_enabled else "rules", "tts": voice},
         "limits": {"daily_cap": config.cap, "used_today": request.app.state.cloud_limits.used_today(now)},
     }

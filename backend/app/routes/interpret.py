@@ -11,7 +11,7 @@ from ..models import DialogueContext, InterpretRequest
 from .visits import resolve_visit, validate
 from ..numbers import normalize
 from ..providers.groq_llm import meta, propose
-from ..providers.grounding import merge
+from ..providers.grounding import merge_structured
 from ..providers.limits import outbound_client
 
 router = APIRouter()
@@ -21,7 +21,7 @@ def issue_confirmation(request: Request, context: DialogueContext | None, langua
     if context is None or context.asking_field != "confirm" or context.final_visit is None:
         return None
     draft, payload = context.draft, context.final_visit
-    if draft.missing or draft.ambiguous.get("beneficiary") or payload.confirmation_token is not None:
+    if draft.missing or draft.field_conflicts or draft.ambiguous.get("beneficiary") or payload.confirmation_token is not None:
         return None
     today, _ = request_clock(clock, payload.today, payload.now)
     visit_date = payload.visit_date or today
@@ -59,22 +59,28 @@ async def interpret(payload: InterpretRequest, request: Request, response: Respo
     with request_connection(request) as conn:
         people = list_beneficiaries(conn)
     result = interpret_turn(payload.transcript, payload.language, people, today, payload.context, explicit_identity=payload.explicit_identity)
+    if payload.context is None and payload.transcript_corrected:
+        for draft in result.drafts:
+            draft.field_provenance = dict.fromkeys(draft.field_provenance, "user_corrected")
     config = CloudConfig()
     engine = "rules"
     if payload.context is not None or not normalize(payload.transcript) or result.intent == "command":
         llm = meta(fallback_reason="skipped")
     elif not config.groq_key:
         llm = meta(fallback_reason="no_key")
+    elif not config.groq_enabled:
+        llm = meta(fallback_reason="rules_selected")
     else:
-        proposals, llm = await propose(client, request, config, payload.transcript, payload.language, people, today)
+        proposals, llm = await propose(client, request, config, payload.transcript, payload.language)
         if proposals:
-            drafts, contributed = merge(result.drafts, proposals, payload.transcript, people, today,
-                                        allow_identity=not payload.explicit_identity)
+            drafts, contributed = merge_structured(result.drafts, proposals, today)
             if contributed:
                 result.drafts = drafts
                 result.intent = "record_visit"
                 result.warnings = [warning for warning in result.warnings if warning != "no_visit_content"]
                 engine = "rules+groq"
+            else:
+                llm["fallback_reason"] = "no_grounded_enrichment"
     result_body = {**result.model_dump(), "engine": engine, "today": today, "llm": llm}
     if result.intent == "confirm_yes":
         confirmation = issue_confirmation(request, payload.context, payload.language, clock)

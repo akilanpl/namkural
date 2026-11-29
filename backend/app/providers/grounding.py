@@ -3,8 +3,8 @@ from datetime import date
 
 from ..dates import find_dates
 from ..extractor import affirmative_terms, choose_activity, mentions, resolve
-from ..lexicon import CATEGORIES, PLACES, SERVICES, matches
-from ..models import FOLLOW_UP_ACTIVITIES, VisitDraft
+from ..lexicon import CATEGORIES, NEGATION, PLACES, SERVICES, matches
+from ..models import FOLLOW_UP_ACTIVITIES, FieldEvidence, VisitDraft
 from ..numbers import TOKEN_RE, normalize, parse_number
 
 SCALARS = {"category": ("category", CATEGORIES), "next_visit_place": ("place", PLACES)}
@@ -119,6 +119,89 @@ def destination(drafts, proposal, people):
     elif len(named) > 1 and len({frozenset(group) for group in named}) > 1:
         return None
     return index
+
+
+PROPOSAL_EVIDENCE = {
+    "category": "category", "activity": "activity", "gestation_or_age_months": "gestation",
+    "services_given": "services", "next_visit_place": "place",
+    "next_visit_date": "next_visit", "visit_date": "visit_date",
+}
+ORDINAL_MONTHS = dict(zip(("first", "second", "third", "fourth", "fifth", "sixth", "seventh",
+                           "eighth", "ninth", "tenth"), range(1, 11), strict=True))
+
+
+def grounded_candidate(proposal, source, draft, today):
+    text = normalize(source)
+    evidence = proposal["evidence"]
+    values = ground(proposal, source, {}, today, draft)
+    category = (draft.category if draft else None) or values.get("category")
+    allowed_services = affirmative_terms(text, SERVICES, True)
+    supported_activity = choose_activity(text, category, allowed_services, strict=True)
+    if values.get("category") not in affirmative_terms(text, CATEGORIES, True):
+        values.pop("category", None)
+    if values.get("activity") != supported_activity:
+        values.pop("activity", None)
+    if "services_given" in values:
+        values["services_given"] = [service for service in values["services_given"] if service in allowed_services]
+    if category == "pregnant":
+        clause = quote(evidence.get("gestation"), text)
+        hit = re.fullmatch(r"(?:in )?(?:her |the )?([a-z]+) month(?: of pregnancy)?", clause)
+        if hit and ORDINAL_MONTHS.get(hit[1]) == proposal.get("gestation_or_age_months") and hit[1] in ORDINAL_MONTHS:
+            values["gestation_or_age_months"] = ORDINAL_MONTHS[hit[1]]
+        hit = re.fullmatch(r"month ([a-z]+|[0-9]+) of (?:her )?pregnancy", clause)
+        months = parse_number(hit[1]) if hit else None
+        if months is not None and 1 <= months <= 10 and months == proposal.get("gestation_or_age_months"):
+            values["gestation_or_age_months"] = months
+    for field in list(values):
+        span = quote(evidence.get(PROPOSAL_EVIDENCE[field]), text)
+        clauses = [part for part in re.split(r"[.!?;]|\b(?:but|however)\b", text) if span and span in part]
+        if not clauses or all(NEGATION.intersection(TOKEN_RE.findall(part)) for part in clauses):
+            values.pop(field)
+            continue
+        if field == "gestation_or_age_months" and not re.search(r"\b(?:month|months|maasam|masam|maatham)\b|மாதம்|மாசம்|महीन", span):
+            values.pop(field)
+        if field == "next_visit_date" and not any(
+            re.search(r"\b(?:next|visit|appointment|follow-up|booked|coming|return|adutha|vara|var)\b|அடுத்த|வர|நாளை", part)
+            for part in clauses
+        ):
+            values.pop(field)
+    return values
+
+
+def merge_structured(drafts, proposals, today):
+    # Rules segment multiple visits. Never guess which draft owns a model proposal.
+    if len(drafts) != 1 or len(proposals) != 1:
+        return drafts, False
+    baseline = drafts[0]
+    proposal = proposals[0]
+    source = baseline.source_text
+    text = normalize(source)
+    mention = proposal.get("beneficiary_mention")
+    if mention and not quote(mention, text):
+        return drafts, False
+    values = grounded_candidate(proposal, source, baseline, today)
+    draft = baseline.model_copy(deep=True)
+    for field, value in values.items():
+        if value is None or value == []:
+            continue
+        current = getattr(draft, field)
+        if current is not None and current != []:
+            if current != value and field in {"category", "activity", "gestation_or_age_months", "next_visit_date"}:
+                draft.field_conflicts.append(field)
+            continue
+        setattr(draft, field, value)
+        draft.field_confidence[field] = 0.6
+        draft.field_provenance[field] = "groq"
+        draft.field_evidence[field] = FieldEvidence(text=proposal["evidence"][PROPOSAL_EVIDENCE[field]], kind="explicit")
+
+    if draft == baseline:
+        return drafts, False
+    draft.missing = [field for field, value in (("beneficiary", draft.beneficiary_id),
+                     ("category", draft.category), ("activity", draft.activity)) if value is None]
+    if draft.activity in FOLLOW_UP_ACTIVITIES and draft.next_visit_date is None:
+        draft.missing.append("next_visit_date")
+    draft.missing = list(dict.fromkeys([*draft.missing, *draft.field_conflicts]))
+    return [draft], True
 
 
 def merge(drafts: list[VisitDraft], proposals: list[dict], transcript: str, beneficiaries: list,

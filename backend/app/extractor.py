@@ -241,9 +241,10 @@ def choose_activity(text: str, category: str | None, services: set[str], *, stri
     if strict and "follow_up" in explicit:
         followup = {"follow_up": ACTIVITIES["follow_up"]}
         if not any(
-            not re.search(r"\b(?:next|adutha|coming|scheduled|upcoming)\b|அடுத்த|வரும்",
+            not re.search(r"\b(?:next|adutha|coming|scheduled|upcoming|planned|requested|cancelled|canceled)\b|அடுத்த|வரும்",
                           re.split(r"[,.!?;]|\band\b", text[:match.start()])[-1])
-            and not re.match(r"\s+(?:appointment|scheduled|will be)\b", text[match.end():])
+            and not re.search(r"\b(?:appointment|scheduled|planned|requested|cancelled|canceled|pending|will be)\b",
+                              re.split(r"[,.!?;]|\band\b", text[match.end():])[0])
             for match, _, _ in matches(text, followup)
         ):
             explicit.discard("follow_up")
@@ -328,8 +329,11 @@ def extract(transcript: str, language: str, beneficiaries: list, today: date, *,
                     if find_dates(normalize(clause), today)[1] == next_date:
                         evidence["next_visit_date"] = FieldEvidence(text=clause.strip(), kind="normalized")
                         break
+        provenance = dict.fromkeys(confidence, "rules")
+        if mention:
+            provenance["beneficiary"] = "rules"
         drafts.append(VisitDraft(
-            **fields, field_confidence=confidence, missing=missing, ambiguous=ambiguous, source_text=source, beneficiary_mention=mention, field_evidence=evidence
+            **fields, field_confidence=confidence, missing=missing, ambiguous=ambiguous, source_text=source, beneficiary_mention=mention, field_evidence=evidence, field_provenance=provenance
         ))
     if not drafts:
         warnings.append("no_visit_content")

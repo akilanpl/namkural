@@ -116,3 +116,21 @@ The original transcript is retained in the active dialogue only.
 Capture still uses WebM/Opus, one stream, the existing recorder finalization
 sequence and eight-second silence setting. Supported microphone constraints are
 requested as preferences. Low and clipped signal indicators are advisory.
+
+
+### Groq structured extraction v1
+
+The optional server provider receives the finalized transcript and language
+hint. Transcript text can contain spoken names and health information.
+Groq receives no audio, register records, or visit history. Provider retention
+and deletion are unverified. One bounded strict response is validated with
+Pydantic and transcript grounding. There is no retry into a looser schema.
+Deterministic identity, dates, negation, safety, confirmation, and save
+remain authoritative. A conflicting supported scalar leaves the rules value
+visible and requires clarification before confirmation. Multiple visit drafts
+remain rules-only because the server cannot safely assign model proposals
+across people without stronger attribution.
+
+The unchanged Phase 3 provider tests include superseded assertions about
+key-only activation, sending registry candidates, and retrying after a
+provider failure or schema rejection. The v1 tests exercise the new contract.

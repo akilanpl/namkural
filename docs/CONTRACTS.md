@@ -197,7 +197,7 @@ Every `POST /api/interpret` response includes `llm` and `engine`. Example withou
 {"engine":"rules","llm":{"used":false,"model":null,"latency_ms":null,"fallback_reason":"no_key"}}
 ```
 
-`fallback_reason` is null or `no_key`, `skipped`, `timeout`, `rate_limited`, `cap`, `invalid_json`, `upstream_error`. Contextual turns, commands, and empty transcripts skip Groq. A usable proposal response sets `used: true` even if grounding discards every field. `engine: "rules+groq"` indicates that a grounded proposal contributed to the returned draft. Rules output and explicit confirmation remain authoritative. Groq can only fill missing fields with field-specific evidence from the matched visit segment. Dates use deterministic phrase resolution. Only the deterministic extractor can add or retain a danger-sign flag.
+Groq runs only with `LLM_PROVIDER=groq` and a server-side key. A finalized initial or explicitly revised transcript can make one strict request. Contextual turns, commands, and empty transcripts skip Groq. The response may include sanitized model, HTTP status, latency, and fallback reason. `used: true` means Groq returned a structurally valid proposal; `engine: "rules+groq"` means grounding enriched the draft or identified a conflict that needs clarification. Per-field provenance is `rules`, `groq`, or `user_corrected`. Rules resolve identity and dates. Only rules extract danger signs.
 
 ### Server environment
 
@@ -205,7 +205,7 @@ Every `POST /api/interpret` response includes `llm` and `engine`. Example withou
 | --- | --- |
 | `SARVAM_API_KEY`, `GROQ_API_KEY` | Empty |
 | `GROQ_MODEL` | `openai/gpt-oss-120b` |
-| `GROQ_FALLBACK_MODEL` | `openai/gpt-oss-20b` |
+| `LLM_PROVIDER` | `rules` |
 | `SARVAM_STT_MODEL` | `saaras:v4` |
 | `SARVAM_TTS_MODEL` | `bulbul:v3` |
 | `SARVAM_TTS_SPEAKER` | `ritu` |
@@ -213,7 +213,7 @@ Every `POST /api/interpret` response includes `llm` and `engine`. Example withou
 | `CLOUD_RATE_PER_MIN` | `30` |
 | `CLOUD_DAILY_CAP` | `400` |
 | `STT_TIMEOUT_S`, `TTS_TIMEOUT_S` | `15` |
-| `LLM_TIMEOUT_S` | `6` |
+| `GROQ_TIMEOUT_SECONDS` | `6` |
 
 The per-IP bucket is shared across upstream requests. The first forwarded IP takes precedence over the socket peer. The daily counter advances for actual upstream attempts, including retries, and resets at IST midnight or app restart.
 
