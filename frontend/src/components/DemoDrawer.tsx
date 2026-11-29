@@ -8,7 +8,7 @@ export function DemoDrawer({ state, dispatch, busy }: { busy: boolean; state: St
   const [text, setText] = useState('')
   const disabled = busy || state.phase === 'saving' || state.phase === 'interpreting'
   const submit = (transcript: string, lang: Lang) => dispatch({ type: 'DEMO_UTTERANCE', text: transcript, lang })
-  return <section className="mx-5 mb-5 rounded-2xl border border-teal-900/15 bg-white">
+  return <section className="demo-panel">
     <button type="button" aria-expanded={state.demoOpen} onClick={() => dispatch({ type: 'TOGGLE_DEMO' })}
       className="flex w-full items-center justify-between px-4 font-semibold text-teal-950">
       {t.demo}<span aria-hidden="true">{state.demoOpen ? '−' : '+'}</span>

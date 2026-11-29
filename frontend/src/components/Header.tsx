@@ -14,13 +14,11 @@ export function Header({ snapshot, onLang, onPreference, onSilence }: {
   const t = strings[state.lang]
   const voiceChoice = preference
   const cloudStt = preference === 'cloud' && health?.keys.sarvam
-  const badge = cloudStt
-    ? providers.llmLabel === 'groq' ? t.cloudActive : format(t.speechStatus, { engine: t.saaras })
-    : preference === 'builtin' ? t.builtInMode : health ? t.voiceUnavailable : null
+  const badge = cloudStt || preference === 'builtin' ? t.voiceReady : health ? t.voiceOffline : null
   const enabled = (state.phase === 'idle' || state.phase === 'saved') && !snapshot.speaking
-  return <header className="border-b border-teal-900/10 px-5 pt-6 pb-4">
+  return <header className="app-header">
     <div className="flex items-center justify-between gap-2">
-      <h1 className="text-2xl font-bold tracking-tight text-teal-950">{t.appName}</h1>
+      <h1 className="wordmark">{t.appName}</h1>
       <button type="button" aria-expanded={settings} onClick={() => setSettings(!settings)}
         className="rounded-xl border border-teal-900/15 bg-white px-2 text-sm font-semibold">
         <span aria-hidden="true">⚙ </span>{t.settings}
@@ -33,8 +31,8 @@ export function Header({ snapshot, onLang, onPreference, onSilence }: {
           <span aria-hidden="true" className="mr-1">{state.lang === lang ? '●' : '○'}</span>{label}
         </button>)}
     </div>
-    {badge && <p className="mt-3 rounded-xl bg-teal-950/5 px-3 py-2 text-sm text-teal-950">{badge}</p>}
-    {providers.llmLabel === 'groq' && <p className="mt-2 text-xs text-slate-600">{t.groqDisclosure}</p>}
+    {badge && <p className="voice-status">{badge}</p>}
+    {providers.llmLabel === 'groq' && <p className="voice-status">{t.groqDisclosure}</p>}
     {settings && <section className="mt-3 rounded-xl border border-teal-900/15 bg-white p-3 text-sm">
       <fieldset disabled={!canChangeVoiceEngine(snapshot)}>
         <legend className="font-semibold">{t.voiceEngine}</legend>

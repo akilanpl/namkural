@@ -7,7 +7,7 @@ export type Tab = typeof tabs[number][0]
 
 export function BottomNav({ lang, tab, onTab }: { lang: Lang; tab: Tab; onTab(tab: Tab): void }) {
   const t = strings[lang]
-  return <nav className="sticky bottom-0 grid grid-cols-3 gap-1 border-t border-teal-900/10 bg-white p-2">
+  return <nav className="app-nav">
     {tabs.map(([key, icon]) => <button key={key} type="button" onClick={() => onTab(key)}
       aria-current={tab === key ? 'page' : undefined}
       className={`min-h-12 rounded-lg px-1 text-xs font-semibold ${tab === key ? 'bg-teal-50 text-teal-950' : 'text-slate-600'}`}>

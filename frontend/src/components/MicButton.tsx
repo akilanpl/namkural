@@ -3,7 +3,7 @@ export function MicButton({ label, active = false, large = false, disabled = fal
 }) {
   return <button type="button" onClick={onClick} disabled={disabled}
     className="mx-auto flex min-w-36 flex-col items-center justify-center gap-3 rounded-2xl px-4 py-2 font-semibold text-teal-950 disabled:opacity-50">
-    <span className={`grid place-items-center rounded-full bg-[#0F766E] text-white shadow-sm ${large ? 'size-[120px]' : 'size-14'} ${active ? 'motion-safe:animate-pulse' : ''}`}>
+    <span className={`mic-disc grid place-items-center rounded-full text-white ${large ? 'size-[120px]' : 'size-14'} ${active ? 'motion-safe:animate-pulse' : ''}`}>
       <svg aria-hidden="true" width={large ? 45 : 26} height={large ? 45 : 26} viewBox="0 0 24 24"
         fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         {active ? <rect x="7" y="7" width="10" height="10" rx="1.5" /> :

@@ -34,10 +34,10 @@ export function Chips({ state, dispatch }: { state: State; dispatch(event: Event
       }
       break
   }
-  return <div className="flex flex-wrap gap-2">
+  return <div className={field === "beneficiary" ? "beneficiary-options" : "flex flex-wrap gap-2"}>
     {searchRegister && <input type="search" aria-label={t.searchBeneficiary} placeholder={t.searchBeneficiary}
       className="w-full rounded-xl border border-slate-300 px-3" value={search} onChange={event => setSearch(event.target.value)} />}
-    {choices.map(([label, value]) => <button key={label} type="button"
+    {choices.map(([label, value]) => <button key={String(value) + label} type="button"
       className="rounded-xl border border-teal-800/25 bg-white px-3 text-left font-semibold text-teal-950"
       onClick={() => dispatch({ type: 'TAP_CHOICE', field, value })}><span aria-hidden="true">› </span>{label}</button>)}
   </div>

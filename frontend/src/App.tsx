@@ -28,10 +28,10 @@ export default function App() {
   }, [controller])
   useEffect(() => { document.documentElement.lang = state.lang }, [state.lang])
 
-  return <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col border-x border-teal-900/10">
+  return <main className="app-shell">
     <Header snapshot={snapshot} onSilence={controller.setSilenceMs} onPreference={controller.setPreference} onLang={lang => dispatch({ type: 'SET_LANG', lang })} />
-    {state.notice && <p role="status" className="mx-5 mt-4 rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-800">{t[state.notice]}</p>}
-    <div className="flex-1">
+    <div className="app-content">
+      {state.notice && <p role="status" className="mx-5 mt-4 rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-800">{t[state.notice]}</p>}
       {tab !== 'home' ? <CareWorkspace key={tab} mode={tab === 'followups' ? 'timeline' : 'kit'} lang={state.lang}
         people={state.beneficiaries} today={state.serverToday} onSaved={controller.refreshFollowups} /> : <>
         {snapshot.careResult && <p className="px-5 pt-4" role="status">{careStrings[state.lang][snapshot.careResult]}</p>}
@@ -45,7 +45,7 @@ export default function App() {
           <ListeningScreen snapshot={snapshot} onMic={mic} onFinish={finish} onCancel={cancel} /> : state.phase === 'saved' ?
             <SavedScreen snapshot={snapshot} onMic={mic} /> :
             <ConversationScreen snapshot={snapshot} dispatch={dispatch} onMic={mic} onFinish={finish} onCancel={cancel} />}
-        <TranscriptReview snapshot={snapshot} dispatch={dispatch} />
+        {(state.phase === "idle" || state.phase === "error") && <TranscriptReview snapshot={snapshot} dispatch={dispatch} />}
         <DemoDrawer busy={snapshot.listening || snapshot.processingAudio || snapshot.speaking || snapshot.extracting || snapshot.careBusy} state={state} dispatch={dispatch} />
       </>}
     </div>

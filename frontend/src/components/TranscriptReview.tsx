@@ -6,11 +6,12 @@ export function TranscriptReview({ snapshot, dispatch }: { snapshot: Snapshot; d
   const { state, listening, processingAudio, extracting, speaking } = snapshot
   const draft = state.queue[0]
   const original = state.originalTranscript ?? draft?.source_text ?? state.heard
-  if (!state.manualTurns || !original || ['saving', 'saved'].includes(state.phase)) return null
+  if (!original || ['saving', 'saved'].includes(state.phase)) return null
   const t = strings[state.lang]
-  return <section className="mx-5 mb-4 space-y-2 text-sm">
-    {(state.originalTranscript || !draft) && <p className="break-words">{t.originalTranscript}: {original}</p>}
-    {!(listening || processingAudio || extracting || speaking) && <details key={draft?.source_text ?? original}>
+  return <section className="transcript-panel">
+    <h2 className="section-title">{t.transcriptTitle}</h2>
+    <p className="break-words">{original}</p>
+    {state.manualTurns && !(listening || processingAudio || extracting || speaking) && <details key={draft?.source_text ?? original}>
       <summary>{t.editTranscript}</summary>
       <form onSubmit={event => {
         event.preventDefault()
