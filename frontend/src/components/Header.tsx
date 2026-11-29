@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Lang } from '../api/types'
+import { canChangeVoiceEngine } from '../dialogue/controller'
 import type { Snapshot } from '../dialogue/controller'
 import { format } from '../i18n/format'
 import type { Preference } from '../voice/providerSelector'
@@ -34,7 +35,7 @@ export function Header({ snapshot, onLang, onPreference, onSilence }: {
     </div>
     {badge && <p className="mt-3 rounded-xl bg-teal-950/5 px-3 py-2 text-sm text-teal-950">{badge}</p>}
     {settings && <section className="mt-3 rounded-xl border border-teal-900/15 bg-white p-3 text-sm">
-      <fieldset disabled={!enabled || snapshot.listening || snapshot.processingAudio}>
+      <fieldset disabled={!canChangeVoiceEngine(snapshot)}>
         <legend className="font-semibold">{t.voiceEngine}</legend>
         {(['cloud', 'builtin'] as const).map(value => <label key={value} className="flex min-h-14 items-center gap-2">
           <input type="radio" name="voice-engine" checked={voiceChoice === value} onChange={() => onPreference(value)} />

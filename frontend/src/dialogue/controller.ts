@@ -30,6 +30,11 @@ export interface Snapshot {
   engine: 'rules' | 'rules+groq' | null
 }
 
+export function canChangeVoiceEngine(snapshot: Snapshot): boolean {
+  return !snapshot.listening && !snapshot.processingAudio && !snapshot.extracting && !snapshot.speaking
+    && snapshot.state.phase !== 'interpreting' && snapshot.state.phase !== 'saving'
+}
+
 function loadLang(): Lang {
   try {
     const lang = localStorage.getItem('namkural.lang')
@@ -259,6 +264,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
       if (Number.isFinite(value) && value >= 5000 && value <= 10_000) update({ silenceMs: value })
     },
     setPreference(value: Preference) {
+      if (!canChangeVoiceEngine(snapshot)) return
       preference = value
       try { localStorage.setItem('namkural.engine', value) } catch { /* Optional persistence. */ }
       update({ preference, providers: select(snapshot.health) })
