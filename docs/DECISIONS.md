@@ -8,3 +8,13 @@
 - Seed rows use 10:00 IST for `created_at`, unknown places and month values are null on past visits, and unmatched husband alias arrays are empty. Follow-ups with the same due date are sorted by ID.
 - With clock overrides enabled, a supplied naive timestamp is interpreted in IST. A supplied `now` without `today` determines the day, and a supplied `today` without `now` sets the date of the request clock. When both are present each controls its corresponding date or timestamp.
 - The runtime uses application request logging and disables Uvicorn access logging to omit query strings. API documentation endpoints are disabled. The clean clone uses a separate Compose project so its cleanup targets its own volume, and requires port 8000 to be free.
+
+# Phase 2 decisions
+
+- `திரும்ப` is deliberately excluded from commands because it can mean “again” in colloquial Tamil. All new dialogue word lists and localized copy are marked NEEDS NATIVE REVIEW. Confirmation examples use the stored display alias for the active language.
+- A name and matching auxiliary evidence for a duplicate name intersect when both are present. Conflicting evidence stays ambiguous. A merged turn keeps the original draft source text and visit date. A bare month number is accepted only for the month question and never copied from the beneficiary record.
+- Desktop Chrome is the speech target. Edge and other browsers may expose the same APIs. Browser speech recognition can use a browser-managed network service and TTS voice availability varies by device. The Demo drawer is the keyless fallback. No spoken barge-in is implemented. Tapping the mic interrupts playback.
+- The controller inserts a short gap after synthesis and lets the start beep finish before opening recognition. It keeps transient audio state outside the reducer and drops stale interpretation responses when a prompt is replaced. Voice permission and availability errors open Demo and expose choices for the current question.
+- A pending confirmation interpretation retains the confirming phase so the save effect has a single explicit phase gate. Correcting a beneficiary clears a DB-derived category. Creating and retrying a save use the same per-draft key until completion. When both apply, the remaining draft's danger line follows the previous draft's saved line.
+- The local hook for browser UI state uses React's external-store subscription. No additional source helper files were needed. Demo and navigation labels specified in English are shared across languages. The document title stays in the built HTML for the Phase 1 smoke check.
+- The confirmation fixture heading D40–D48 lists twelve utterances. Suffixes on D48 preserve all twelve. Repeated D60, D70 and D80 cases receive numeric suffixes.

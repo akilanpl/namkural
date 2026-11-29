@@ -11,7 +11,8 @@ Voice-first visit recording for ASHA workers (hackathon prototype). Demo languag
 8. No new dependency, endpoint or feature unless the current phase prompt lists it.
 9. Do not ask questions. Pick the simplest option and log it in docs/DECISIONS.md.
 10. Never claim something passed unless you ran it and saw it pass.
+11. User-visible strings come only from frontend/src/i18n/strings.ts.
 ## Commands
 Tests: scripts/test.sh | Run: docker compose up --build | Clean-clone check: scripts/clean_clone_test.sh
 ## Phases
-1 Foundation + rules engine | 2 Voice core flow (keyless) | 3 Cloud voice (optional keys) | 4 Trust, failures, post-save value | 5 Ship
+1 Foundation + rules engine (done) | 2 Voice core flow (keyless, done) | 3 Cloud voice (optional keys) | 4 Trust, failures, post-save value | 5 Ship

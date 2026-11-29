@@ -1,4 +1,4 @@
-# NamKural Phase 1 contracts
+# NamKural API contracts
 
 ## Enums
 
@@ -59,6 +59,16 @@ No request body. Returns all beneficiaries. Example response shape with one row:
 
 The required `transcript` accepts up to 2,000 characters, the required `language` is a language hint, and optional `today` is a date. The endpoint reads beneficiaries and returns drafts without database writes.
 
+Optional `context` carries a `draft` using the VisitDraft schema and an `asking_field` from `beneficiary`, `category`, `gestation_or_age_months`, `activity`, `next_visit_date`, `confirm`, or `correction_field`. Include the most recently returned draft for each turn. The server holds no dialogue state.
+
+- `intent` is `record_visit`, `answer`, `confirm_yes`, `confirm_no`, `command`, or `unknown`.
+- `command` is null or `stop`, `back`, `repeat`, or `cancel`. Commands take priority and require at most three tokens.
+- `correction_field` is null or one of the five editable fields. It can be supplied with `confirm_no` or as the answer to `correction_field`.
+- `answered` is true when the requested field was resolved, including correction field selection. Confirmation intent is separate from this flag.
+- Field answers return the merged draft in `drafts[0]` even when unresolved. The asked field may change. Other fields fill gaps, while services and danger signs merge as unique values. An unresolved beneficiary answer may return a narrower candidate set. Other contextual intents return an empty drafts array.
+- A context with no asking field yields `unknown` unless the short-command rule applies. Without context, a normal extraction yields `record_visit` when any drafts exist.
+- A no synonym anywhere takes priority over a yes synonym within the first three tokens. Confirmation interpretation never writes a visit. The client posts to `/api/visits` only after explicit confirmation.
+
 ```json
 {"transcript":"Sunita follow-up","language":"en","today":"2026-12-02"}
 ```
@@ -85,7 +95,11 @@ Example 200 response with the test clock enabled:
   }],
   "engine": "rules",
   "warnings": [],
-  "today": "2026-12-02"
+  "today": "2026-12-02",
+  "intent": "record_visit",
+  "command": null,
+  "correction_field": null,
+  "answered": false
 }
 ```
 

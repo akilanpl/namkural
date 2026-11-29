@@ -1,0 +1,764 @@
+[
+  {
+    "id": "D01",
+    "context": "C_DATE",
+    "asking_field": "next_visit_date",
+    "transcript": "வர செவ்வாய்",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "next_visit_date": "2026-12-08",
+      "missing": []
+    }
+  },
+  {
+    "id": "D02",
+    "context": "C_DATE",
+    "asking_field": "next_visit_date",
+    "transcript": "tomorrow",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "next_visit_date": "2026-12-03"
+    }
+  },
+  {
+    "id": "D03",
+    "context": "C_DATE",
+    "asking_field": "next_visit_date",
+    "transcript": "kal",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "next_visit_date": "2026-12-03"
+    }
+  },
+  {
+    "id": "D04",
+    "context": "C_DATE",
+    "asking_field": "next_visit_date",
+    "transcript": "நாளை மறுநாள்",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "next_visit_date": "2026-12-04"
+    }
+  },
+  {
+    "id": "D05",
+    "context": "C_DATE",
+    "asking_field": "next_visit_date",
+    "transcript": "I don't know",
+    "expect": {
+      "intent": "answer",
+      "answered": false,
+      "next_visit_date": null,
+      "missing": [
+        "next_visit_date"
+      ]
+    }
+  },
+  {
+    "id": "D06",
+    "context": "C_DATE",
+    "asking_field": "next_visit_date",
+    "transcript": "Tuesday, she has bleeding",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "next_visit_date": "2026-12-08",
+      "danger_signs": [
+        "bleeding"
+      ]
+    }
+  },
+  {
+    "id": "D07",
+    "context": "C_DATE",
+    "asking_field": "next_visit_date",
+    "transcript": "Tuesday ANC",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "next_visit_date": "2026-12-08",
+      "activity": "follow_up"
+    }
+  },
+  {
+    "id": "D08",
+    "context": "C_FULL",
+    "asking_field": "next_visit_date",
+    "transcript": "Monday",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "next_visit_date": "2026-12-07",
+      "activity": "anc_visit"
+    }
+  },
+  {
+    "id": "D09",
+    "context": "C_AMB",
+    "asking_field": "beneficiary",
+    "transcript": "Murugan",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "beneficiary_id": 1,
+      "category": "pregnant",
+      "missing": [],
+      "ambiguous": {}
+    }
+  },
+  {
+    "id": "D10",
+    "context": "C_AMB",
+    "asking_field": "beneficiary",
+    "transcript": "செல்வம்",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "beneficiary_id": 2,
+      "category": "tb"
+    }
+  },
+  {
+    "id": "D11",
+    "context": "C_AMB",
+    "asking_field": "beneficiary",
+    "transcript": "Pudur",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "beneficiary_id": 1
+    }
+  },
+  {
+    "id": "D12",
+    "context": "C_AMB",
+    "asking_field": "beneficiary",
+    "transcript": "Melur village",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "beneficiary_id": 2
+    }
+  },
+  {
+    "id": "D13",
+    "context": "C_AMB",
+    "asking_field": "beneficiary",
+    "transcript": "Lakshmi",
+    "expect": {
+      "intent": "answer",
+      "answered": false,
+      "beneficiary_id": null,
+      "ambiguous_ids": [
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "id": "D14",
+    "context": "C_AMB",
+    "asking_field": "beneficiary",
+    "transcript": "முருகன் மனைவி",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "beneficiary_id": 1
+    }
+  },
+  {
+    "id": "D15",
+    "context": "C_NOBEN",
+    "asking_field": "beneficiary",
+    "transcript": "Sunita",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "beneficiary_id": 8,
+      "category": "pregnant",
+      "missing": []
+    }
+  },
+  {
+    "id": "D16",
+    "context": "C_NOBEN",
+    "asking_field": "beneficiary",
+    "transcript": "Fatima akka",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "beneficiary_id": 5
+    }
+  },
+  {
+    "id": "D17",
+    "context": "C_NOBEN",
+    "asking_field": "beneficiary",
+    "transcript": "Anitha",
+    "expect": {
+      "intent": "answer",
+      "answered": false,
+      "beneficiary_id": null
+    }
+  },
+  {
+    "id": "D18",
+    "context": "C_NOBEN",
+    "asking_field": "category",
+    "transcript": "pregnant",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "category": "pregnant",
+      "missing": [
+        "beneficiary"
+      ]
+    }
+  },
+  {
+    "id": "D19",
+    "context": "C_NOBEN",
+    "asking_field": "category",
+    "transcript": "newborn",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "category": "newborn"
+    }
+  },
+  {
+    "id": "D20",
+    "context": "C_NOBEN",
+    "asking_field": "category",
+    "transcript": "கர்ப்பிணி",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "category": "pregnant"
+    }
+  },
+  {
+    "id": "D21",
+    "context": "C_NOBEN",
+    "asking_field": "category",
+    "transcript": "बच्चा",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "category": "child"
+    }
+  },
+  {
+    "id": "D22",
+    "context": "C_NOBEN",
+    "asking_field": "category",
+    "transcript": "TB",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "category": "tb"
+    }
+  },
+  {
+    "id": "D23",
+    "context": "C_NOBEN",
+    "asking_field": "category",
+    "transcript": "banana",
+    "expect": {
+      "intent": "answer",
+      "answered": false
+    }
+  },
+  {
+    "id": "D24",
+    "context": "C_NOACT",
+    "asking_field": "activity",
+    "transcript": "referred to PHC",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "activity": "referral",
+      "next_visit_place": "PHC",
+      "danger_signs": [
+        "severe_headache",
+        "convulsions"
+      ],
+      "missing": []
+    }
+  },
+  {
+    "id": "D25",
+    "context": "C_NOACT",
+    "asking_field": "activity",
+    "transcript": "ANC",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "activity": "anc_visit"
+    }
+  },
+  {
+    "id": "D26",
+    "context": "C_NOACT",
+    "asking_field": "activity",
+    "transcript": "தடுப்பூசி",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "activity": "immunisation"
+    }
+  },
+  {
+    "id": "D27",
+    "context": "C_NOACT",
+    "asking_field": "activity",
+    "transcript": "nothing",
+    "expect": {
+      "intent": "answer",
+      "answered": false
+    }
+  },
+  {
+    "id": "D28",
+    "context": "C_FULL",
+    "asking_field": "gestation_or_age_months",
+    "transcript": "4",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "gestation_or_age_months": 4
+    }
+  },
+  {
+    "id": "D29",
+    "context": "C_FULL",
+    "asking_field": "gestation_or_age_months",
+    "transcript": "ஏழு மாசம்",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "gestation_or_age_months": 7
+    }
+  },
+  {
+    "id": "D30",
+    "context": "C_FULL",
+    "asking_field": "gestation_or_age_months",
+    "transcript": "eight",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "gestation_or_age_months": 8
+    }
+  },
+  {
+    "id": "D31",
+    "context": "C_FULL",
+    "asking_field": "gestation_or_age_months",
+    "transcript": "banana",
+    "expect": {
+      "intent": "answer",
+      "answered": false
+    }
+  },
+  {
+    "id": "D32",
+    "context": "C_FULL",
+    "asking_field": "gestation_or_age_months",
+    "transcript": "15",
+    "expect": {
+      "intent": "answer",
+      "answered": false
+    }
+  },
+  {
+    "id": "D40",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "ஆமாம்",
+    "expect": {
+      "intent": "confirm_yes",
+      "answered": false
+    }
+  },
+  {
+    "id": "D41",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "சரி",
+    "expect": {
+      "intent": "confirm_yes",
+      "answered": false
+    }
+  },
+  {
+    "id": "D42",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "haan",
+    "expect": {
+      "intent": "confirm_yes",
+      "answered": false
+    }
+  },
+  {
+    "id": "D43",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "हाँ",
+    "expect": {
+      "intent": "confirm_yes",
+      "answered": false
+    }
+  },
+  {
+    "id": "D44",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "yes that's right",
+    "expect": {
+      "intent": "confirm_yes",
+      "answered": false
+    }
+  },
+  {
+    "id": "D45",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "okay",
+    "expect": {
+      "intent": "confirm_yes",
+      "answered": false
+    }
+  },
+  {
+    "id": "D46",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "theek hai",
+    "expect": {
+      "intent": "confirm_yes",
+      "answered": false
+    }
+  },
+  {
+    "id": "D47",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "இல்லை",
+    "expect": {
+      "intent": "confirm_no",
+      "answered": false,
+      "correction_field": null
+    }
+  },
+  {
+    "id": "D48",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "no",
+    "expect": {
+      "intent": "confirm_no",
+      "answered": false,
+      "correction_field": null
+    }
+  },
+  {
+    "id": "D48a",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "nahi",
+    "expect": {
+      "intent": "confirm_no",
+      "answered": false,
+      "correction_field": null
+    }
+  },
+  {
+    "id": "D48b",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "नहीं",
+    "expect": {
+      "intent": "confirm_no",
+      "answered": false,
+      "correction_field": null
+    }
+  },
+  {
+    "id": "D48c",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "தப்பு",
+    "expect": {
+      "intent": "confirm_no",
+      "answered": false,
+      "correction_field": null
+    }
+  },
+  {
+    "id": "D49",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "இல்லை, பெயர் தப்பு",
+    "expect": {
+      "intent": "confirm_no",
+      "answered": false,
+      "correction_field": "beneficiary"
+    }
+  },
+  {
+    "id": "D50",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "no the date is wrong",
+    "expect": {
+      "intent": "confirm_no",
+      "answered": false,
+      "correction_field": "next_visit_date"
+    }
+  },
+  {
+    "id": "D51",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "இல்லை மாசம் தப்பு",
+    "expect": {
+      "intent": "confirm_no",
+      "answered": false,
+      "correction_field": "gestation_or_age_months"
+    }
+  },
+  {
+    "id": "D52",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "nahi, tareekh galat",
+    "expect": {
+      "intent": "confirm_no",
+      "answered": false,
+      "correction_field": "next_visit_date"
+    }
+  },
+  {
+    "id": "D53",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "ஆமாம் ஆனா தப்பு",
+    "expect": {
+      "intent": "confirm_no",
+      "answered": false,
+      "correction_field": null
+    }
+  },
+  {
+    "id": "D54",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "banana",
+    "expect": {
+      "intent": "unknown",
+      "answered": false
+    }
+  },
+  {
+    "id": "D55",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "I think maybe okay",
+    "expect": {
+      "intent": "unknown",
+      "answered": false
+    }
+  },
+  {
+    "id": "D56",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "hello",
+    "expect": {
+      "intent": "unknown",
+      "answered": false
+    }
+  },
+  {
+    "id": "D60-1",
+    "context": "C_FULL",
+    "asking_field": "correction_field",
+    "transcript": "பெயர்",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "correction_field": "beneficiary"
+    }
+  },
+  {
+    "id": "D60-2",
+    "context": "C_FULL",
+    "asking_field": "correction_field",
+    "transcript": "date",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "correction_field": "next_visit_date"
+    }
+  },
+  {
+    "id": "D60-3",
+    "context": "C_FULL",
+    "asking_field": "correction_field",
+    "transcript": "மாசம்",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "correction_field": "gestation_or_age_months"
+    }
+  },
+  {
+    "id": "D60-4",
+    "context": "C_FULL",
+    "asking_field": "correction_field",
+    "transcript": "activity",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "correction_field": "activity"
+    }
+  },
+  {
+    "id": "D60-5",
+    "context": "C_FULL",
+    "asking_field": "correction_field",
+    "transcript": "category",
+    "expect": {
+      "intent": "answer",
+      "answered": true,
+      "correction_field": "category"
+    }
+  },
+  {
+    "id": "D60-6",
+    "context": "C_FULL",
+    "asking_field": "correction_field",
+    "transcript": "xyz",
+    "expect": {
+      "intent": "answer",
+      "answered": false,
+      "correction_field": null
+    }
+  },
+  {
+    "id": "D70-1",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "stop",
+    "expect": {
+      "intent": "command",
+      "answered": false,
+      "command": "stop"
+    }
+  },
+  {
+    "id": "D70-2",
+    "context": null,
+    "asking_field": null,
+    "transcript": "நிறுத்து",
+    "expect": {
+      "intent": "command",
+      "answered": false,
+      "command": "stop"
+    }
+  },
+  {
+    "id": "D70-3",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "repeat",
+    "expect": {
+      "intent": "command",
+      "answered": false,
+      "command": "repeat"
+    }
+  },
+  {
+    "id": "D70-4",
+    "context": null,
+    "asking_field": null,
+    "transcript": "மறுபடி",
+    "expect": {
+      "intent": "command",
+      "answered": false,
+      "command": "repeat"
+    }
+  },
+  {
+    "id": "D70-5",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "cancel",
+    "expect": {
+      "intent": "command",
+      "answered": false,
+      "command": "cancel"
+    }
+  },
+  {
+    "id": "D70-6",
+    "context": null,
+    "asking_field": null,
+    "transcript": "ரத்து",
+    "expect": {
+      "intent": "command",
+      "answered": false,
+      "command": "cancel"
+    }
+  },
+  {
+    "id": "D70-7",
+    "context": "C_FULL",
+    "asking_field": "confirm",
+    "transcript": "back",
+    "expect": {
+      "intent": "command",
+      "answered": false,
+      "command": "back"
+    }
+  },
+  {
+    "id": "D70-8",
+    "context": null,
+    "asking_field": null,
+    "transcript": "Lakshmi stop by PHC tomorrow",
+    "expect": {
+      "intent": "record_visit",
+      "answered": false,
+      "drafts": 1
+    }
+  },
+  {
+    "id": "D80-1",
+    "context": null,
+    "asking_field": null,
+    "transcript": "இன்னிக்கு லட்சுமி வீட்டுக்குப் போனேன், 7 months pregnant, follow-up முடிச்சேன், அடுத்த PHC visit சொன்னேன்.",
+    "expect": {
+      "intent": "record_visit",
+      "answered": false,
+      "drafts": 1
+    }
+  },
+  {
+    "id": "D80-2",
+    "context": null,
+    "asking_field": null,
+    "transcript": "hello how are you doing today",
+    "expect": {
+      "intent": "unknown",
+      "answered": false,
+      "drafts": 0
+    }
+  }
+]

@@ -46,10 +46,27 @@ class ExtractResult(BaseModel):
     warnings: list[str]
 
 
+CorrectionField = Literal["beneficiary", "category", "gestation_or_age_months", "activity", "next_visit_date"]
+AskingField = Literal[CorrectionField, "confirm", "correction_field"]
+
+
+class DialogueContext(BaseModel):
+    draft: VisitDraft
+    asking_field: AskingField | None = None
+
+
+class DialogueResult(ExtractResult):
+    intent: Literal["record_visit", "answer", "confirm_yes", "confirm_no", "command", "unknown"]
+    command: Literal["stop", "back", "repeat", "cancel"] | None = None
+    correction_field: CorrectionField | None = None
+    answered: bool = False
+
+
 class InterpretRequest(BaseModel):
     transcript: str = Field(max_length=2000)
     language: Language
     today: date | None = None
+    context: DialogueContext | None = None
 
 
 class CreateBeneficiary(BaseModel):

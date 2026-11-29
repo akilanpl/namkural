@@ -73,3 +73,20 @@ def matches(text: str, groups: dict, native_prefix_keys=()):
     for found in re.finditer("|".join(expressions), text):
         phrase, key = phrases[int(found.lastgroup[1:])]
         yield found, key, phrase
+
+# NEEDS NATIVE REVIEW
+COMMANDS = {
+    "stop": "stop|நிறுத்து|ruko|रुको|band|बंद",
+    "repeat": "repeat|again|மறுபடி|மறுபடியும்|dobara|दोबारा|phir se|फिर से",
+    "back": "back|பின்னே|peeche|पीछे",
+    "cancel": "cancel|ரத்து|radd|रद्द",
+}
+YES = "yes|yeah|yep|ok|okay|correct|right|sure|haan|han|haa|ha|theek hai|thik hai|sahi|sahi hai|ஆமாம்|ஆமா|ஆம்|சரி|சரிதான்|ஆமாங்க|aamam|aama|sari|हाँ|हां|ठीक है|सही|सही है"
+NO = "no|nope|wrong|incorrect|nahi|nahin|nhi|galat|இல்லை|இல்ல|இல்லீங்க|வேண்டாம்|தப்பு|தவறு|illa|illai|thappu|नहीं|नही|गलत"
+FIELD_WORDS = {
+    "beneficiary": "பெயர்|name|naam|नाम|யார்",
+    "gestation_or_age_months": "மாதம்|மாசம்|month|months|mahine|mahina|महीने|महीना",
+    "activity": "activity|செயல்|work|काम",
+    "next_visit_date": "தேதி|date|tarikh|tareekh|तारीख|வருகை|visit|agli|अगली",
+    "category": "category|வகை|type",
+}

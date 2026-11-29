@@ -1,23 +1,16 @@
-:root {
-  font-family: system-ui, sans-serif;
-  color: #24362f;
-  background: #f7faf8;
-}
+@import "tailwindcss";
 
 body {
-  margin: 0;
+  font-family: system-ui, "Noto Sans Tamil", "Noto Sans Devanagari", sans-serif;
+  background: #faf7f2;
+  color: #0f172a;
 }
 
-main {
-  max-width: 40rem;
-  margin: 4rem auto;
-  padding: 0 1.5rem;
+button {
+  min-height: 56px;
+  cursor: pointer;
 }
 
-h1 {
-  font-size: clamp(1.75rem, 6vw, 2.75rem);
-}
-
-p {
-  line-height: 1.6;
+button:disabled {
+  cursor: default;
 }

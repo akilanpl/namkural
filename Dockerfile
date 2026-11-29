@@ -19,6 +19,9 @@ COPY backend/pytest.ini .
 ENV ALLOW_TIME_OVERRIDE=true
 CMD ["pytest", "-q"]
 
+FROM web AS web-test
+RUN npm test
+
 FROM backend-base AS runtime
 COPY --from=web /web/dist ./static
 ENV DATA_DIR=/data

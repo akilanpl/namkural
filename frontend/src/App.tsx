@@ -1,48 +1,44 @@
-import { useEffect, useState } from 'react'
-
-interface Health {
-  status: string
-  keys: { sarvam: boolean; groq: boolean }
-}
-
-async function get<T>(path: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(path, { signal })
-  if (!response.ok) throw new Error('Request failed')
-  return response.json()
-}
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { BottomNav } from './components/BottomNav'
+import type { Tab } from './components/BottomNav'
+import { ConversationScreen } from './components/ConversationScreen'
+import { DemoDrawer } from './components/DemoDrawer'
+import { Header } from './components/Header'
+import { HomeScreen } from './components/HomeScreen'
+import { ListeningScreen } from './components/ListeningScreen'
+import { SavedScreen } from './components/SavedScreen'
+import { SpeechBubble } from './components/SpeechBubble'
+import { createController } from './dialogue/controller'
+import { strings } from './i18n/strings'
 
 export default function App() {
-  const [health, setHealth] = useState<Health>()
-  const [count, setCount] = useState<number>()
-  const [healthFailed, setHealthFailed] = useState(false)
-  const [beneficiariesFailed, setBeneficiariesFailed] = useState(false)
-
+  const [controller] = useState(createController)
+  const [tab, setTab] = useState<Tab>('home')
+  const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot)
+  const { state, health } = snapshot
+  const { dispatch, mic } = controller
+  const t = strings[state.lang]
   useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    get<Health>('/api/health', signal).then(setHealth).catch(() => {
-      if (!signal.aborted) setHealthFailed(true)
-    })
-    get<unknown[]>('/api/beneficiaries', signal).then(rows => setCount(rows.length)).catch(() => {
-      if (!signal.aborted) setBeneficiariesFailed(true)
-    })
-    return () => controller.abort()
-  }, [])
+    controller.start()
+    return controller.stopAudio
+  }, [controller])
+  useEffect(() => { document.documentElement.lang = state.lang }, [state.lang])
 
-  const cloudStatus = health
-    ? health.keys.sarvam && health.keys.groq
-      ? 'configured'
-      : 'not configured (built-in mode)'
-    : healthFailed ? 'status unavailable' : 'checking'
-
-  return (
-    <main>
-      <h1>NamKural – <span lang="ta">நம் குரல்</span></h1>
-      <div aria-live="polite">
-        <p>Backend: {health?.status ?? (healthFailed ? 'unavailable' : 'checking')}</p>
-        <p>Beneficiaries: {count ?? (beneficiariesFailed ? 'unavailable' : 'loading')}</p>
-        <p>Cloud voice: {cloudStatus}</p>
-      </div>
-    </main>
-  )
+  return <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col border-x border-teal-900/10">
+    <Header state={state} health={health} onLang={lang => dispatch({ type: 'SET_LANG', lang })} />
+    {state.notice && <p role="status" className="mx-5 mt-4 rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-800">{t[state.notice]}</p>}
+    <div className="flex-1">
+      {tab !== 'home' ? <p className="p-8 text-center text-xl font-semibold">{t.comingSoon}</p> : <>
+        {state.phase === 'idle' || state.phase === 'error' ? <>
+          <HomeScreen snapshot={snapshot} onMic={mic} />
+          {state.lines.length > 0 && <div className="px-5 pb-4"><SpeechBubble lines={state.lines} line={snapshot.line} /></div>}
+        </> : state.phase === 'listening' && state.listenMode === 'new_visit' ?
+          <ListeningScreen snapshot={snapshot} onMic={mic} /> : state.phase === 'saved' ?
+            <SavedScreen snapshot={snapshot} onMic={mic} /> :
+            <ConversationScreen snapshot={snapshot} dispatch={dispatch} onMic={mic} />}
+        <DemoDrawer state={state} dispatch={dispatch} />
+      </>}
+    </div>
+    <BottomNav lang={state.lang} tab={tab} onTab={setTab} />
+  </main>
 }
