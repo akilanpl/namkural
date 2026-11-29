@@ -9,7 +9,7 @@ export function FieldCards({ draft, lang, people }: { draft: Draft; lang: Lang; 
   const partner = lang === 'ta'
     ? person?.husband_aliases.find(alias => /[\u0b80-\u0bff]/.test(alias)) ?? person?.husband_name
     : person?.husband_name
-  const name = draftName(draft, lang, people)
+  const name = draftName(draft, lang, people) || draft.beneficiary_mention
   const cards = [
     [t.cardName, name && (partner ? name + ' · ' + partner : name), 'beneficiary_id'],
     [t.cardCategory, draft.category && [t[draft.category], age === null ? '' : t.fieldMonth + ' ' + age].filter(Boolean).join(' · '), 'category'],

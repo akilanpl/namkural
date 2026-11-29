@@ -90,15 +90,21 @@ export function sarvamStt(complete = false): SttProvider {
       hard = setTimeout(() => finish(() => handlers.onError('no-mic')), Math.min(maxMs, 25_000))
       void (async () => {
         try {
-          stream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
-          })
+          const supported = navigator.mediaDevices.getSupportedConstraints?.() ?? {}
+          const audio: MediaTrackConstraints = {
+            ...(supported.echoCancellation && { echoCancellation: true }),
+            ...(supported.noiseSuppression && { noiseSuppression: true }),
+            ...(supported.autoGainControl && { autoGainControl: true }),
+            ...(supported.channelCount && { channelCount: 1 }),
+          }
+          stream = await navigator.mediaDevices.getUserMedia({ audio })
           if (finished) return cleanup()
           clearTimeout(hard)
+          const settings = stream.getAudioTracks?.()[0]?.getSettings?.()
           context = new AudioContext()
           void context.resume().catch(() => {})
           const analyser = context.createAnalyser()
-          analyser.fftSize = 1024
+          analyser.fftSize = (settings?.sampleRate ?? context.sampleRate) >= 64_000 ? 2048 : 1024
           context.createMediaStreamSource(stream).connect(analyser)
           const preferred = 'audio/webm;codecs=opus'
           if (complete && !MediaRecorder.isTypeSupported(preferred)) {
@@ -117,6 +123,8 @@ export function sarvamStt(complete = false): SttProvider {
           const samples = new Float32Array(analyser.fftSize)
           const start = performance.now()
           handlers.onRecording?.(0, false)
+          let signalPeak = 0
+          let clippedFrames = 0
           interval = setInterval(() => {
             analyser.getFloatTimeDomainData(samples)
             const rms = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length)
@@ -125,7 +133,12 @@ export function sarvamStt(complete = false): SttProvider {
             if (complete) {
               const result = detectTurn(turnVad, elapsed, rms, silenceMs)
               turnVad = result.state
-              handlers.onRecording?.(elapsed, result.speech)
+              let peak = 0
+              for (const sample of samples) peak = Math.max(peak, Math.abs(sample))
+              signalPeak = Math.max(signalPeak, rms)
+              clippedFrames = peak >= 0.99 ? clippedFrames + 1 : Math.max(0, clippedFrames - 1)
+              const signal = clippedFrames >= 4 ? 'clipped' : elapsed > 2500 && signalPeak < 0.003 ? 'weak' : undefined
+              handlers.onRecording?.(elapsed, result.speech, signal)
               if (result.ended) stop()
               return
             }

@@ -12,6 +12,7 @@ export type Beneficiary = Candidate & { aliases: string[]; husband_aliases: stri
 export interface Draft {
   beneficiary_id: number | null
   beneficiary_name: string | null
+  beneficiary_mention?: string | null
   category: Category | null
   activity: Activity | null
   gestation_or_age_months: number | null
@@ -20,6 +21,7 @@ export interface Draft {
   visit_date: string
   services_given: Service[]
   danger_signs: Danger[]
+  field_evidence?: Record<string, { text: string; kind: 'explicit' | 'normalized' }>
   field_confidence: Record<string, number>
   missing: Field[]
   ambiguous: { beneficiary?: Candidate[] }

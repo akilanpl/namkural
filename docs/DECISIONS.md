@@ -103,3 +103,16 @@ Groq can receive the transcript and minimal candidate context on eligible
 turns. Existing confirmed visit transcript storage and the TTS response cache
 remain in use. Bulbul v3 Ishita is the new default candidate with pace 0.95.
 Display lines are reused for TTS with Tamil pronunciation substitutions.
+
+### Voice Core v1.1 transcript and identity review
+
+Complete-turn Sarvam requests use domain vocabulary only. Legacy synthetic-demo
+requests retain fixed synthetic hints. No request reads the register for speech
+hints. The app carries a recognized mention even when identity is unresolved.
+Candidate selection uses the matching IDs or an explicitly typed local search.
+An edited transcript starts interpretation again and requires a new confirmation.
+The original transcript is retained in the active dialogue only.
+
+Capture still uses WebM/Opus, one stream, the existing recorder finalization
+sequence and eight-second silence setting. Supported microphone constraints are
+requested as preferences. Low and clipped signal indicators are advisory.

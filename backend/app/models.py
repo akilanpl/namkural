@@ -24,6 +24,11 @@ class Candidate(BaseModel):
     category: Category
 
 
+class FieldEvidence(BaseModel):
+    text: str
+    kind: Literal["explicit", "normalized"]
+
+
 class VisitDraft(BaseModel):
     beneficiary_id: int | None
     beneficiary_name: str | None
@@ -39,6 +44,8 @@ class VisitDraft(BaseModel):
     missing: list[str]
     ambiguous: dict[str, list[Candidate]]
     source_text: str
+    beneficiary_mention: str | None = None
+    field_evidence: dict[str, FieldEvidence] = Field(default_factory=dict)
 
 
 class ExtractResult(BaseModel):

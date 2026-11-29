@@ -18,6 +18,7 @@ export function RecordingControls({ snapshot, onMic, onFinish, onCancel }: {
     {recording && <>
       <p>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')} · {t.recordingLimit}</p>
       <p>{recording.speech ? t.speechDetected : t.waitingForSpeech}</p>
+      {recording.signal && <p>{recording.signal === 'weak' ? t.weakSignal : t.clippedSignal}</p>}
       {recording.elapsedMs >= RECORDING_WARNING_MS && <p role="status">{t.recordingWarning}</p>}
     </>}
     <div className="flex flex-wrap justify-center gap-3">

@@ -21,7 +21,7 @@ export interface Snapshot {
   processingAudio: boolean
   speaking: boolean
   extracting: boolean
-  recording: { elapsedMs: number; speech: boolean } | null
+  recording: { elapsedMs: number; speech: boolean; signal?: 'weak' | 'clipped' } | null
   silenceMs: number
   level: number | null
   line: number | null
@@ -104,7 +104,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
 
   function dispatch(event: Event) {
     if (completeTurns && (snapshot.listening || snapshot.processingAudio || snapshot.speaking || snapshot.extracting) &&
-        ['DEMO_UTTERANCE', 'TAP_YES', 'TAP_NO', 'TAP_CHOICE', 'MIC_TAP'].includes(event.type)) return
+        ['DEMO_UTTERANCE', 'CORRECT_TRANSCRIPT', 'TAP_YES', 'TAP_NO', 'TAP_CHOICE', 'MIC_TAP'].includes(event.type)) return
     const before = snapshot.state
     if ((event.type === 'MIC_TAP' || event.type === 'DEMO_UTTERANCE') && !before.asking &&
         (before.phase === 'idle' || before.phase === 'saved' || before.phase === 'error')) {
@@ -175,8 +175,8 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
             onProcessing: () => {
               if (current === audioTurn) update({ listening: false, processingAudio: true, recording: null, level: null })
             },
-            onRecording: (elapsedMs, speech) => {
-              if (current === audioTurn) update({ recording: { elapsedMs, speech } })
+            onRecording: (elapsedMs, speech, signal) => {
+              if (current === audioTurn) update({ recording: { elapsedMs, speech, signal } })
             },
             onError: (code, detail) => {
               if (current !== audioTurn) return

@@ -2,9 +2,9 @@ from datetime import date
 from typing import get_args
 
 from .dates import find_dates
-from .extractor import affirmative_terms, best_matches, choose_activity, danger_signs, extract, mentions
+from .extractor import affirmative_terms, best_matches, choose_activity, danger_signs, extract, mentions, resolve, spoken_mention
 from .lexicon import CATEGORIES, COMMANDS, DANGERS, FIELD_WORDS, NO, PLACES, SERVICES, YES, matches
-from .models import FOLLOW_UP_ACTIVITIES, Candidate, DialogueContext, DialogueResult, Service
+from .models import FOLLOW_UP_ACTIVITIES, Candidate, DialogueContext, DialogueResult, FieldEvidence, Service
 from .numbers import TOKEN_RE, normalize, parse_number, quantities
 
 
@@ -17,8 +17,17 @@ def beneficiary_answer(text, draft, beneficiaries, *, explicit_identity=False):
     ambiguous = draft.ambiguous.get("beneficiary", [])
     allowed = {candidate.id for candidate in ambiguous}
     people = [person for person in beneficiaries if not allowed or person["id"] in allowed]
+    found = mentions(text, people, prefer_full_alias=explicit_identity)
+    if explicit_identity and found:
+        person, _, candidates = resolve({p["id"]: p for p in people}, found, text, None, None, True)
+        if person is None and not allowed:
+            draft.beneficiary_mention = spoken_mention(text, people, found)
+            draft.ambiguous.update(candidates)
+            return False
+        if person is not None:
+            found = [{person["id"]: 1.0}]
     scores = {}
-    for mention in mentions(text, people):
+    for mention in found:
         for person_id, confidence in mention.items():
             scores[person_id] = max(confidence, scores.get(person_id, 0))
     if allowed:
@@ -27,7 +36,7 @@ def beneficiary_answer(text, draft, beneficiaries, *, explicit_identity=False):
         for person in people:
             aliases = [person["husband_name"], person["village"], *person["husband_aliases"]]
             score = best_matches(tokens, [alias for alias in aliases if alias])
-            if score:
+            if score and (not explicit_identity or score == 1):
                 auxiliary[person["id"]] = score
         if auxiliary:
             common = scores.keys() & auxiliary.keys()
@@ -48,6 +57,8 @@ def beneficiary_answer(text, draft, beneficiaries, *, explicit_identity=False):
         setattr(draft, field, value)
         draft.field_confidence[field] = score
     draft.ambiguous.pop("beneficiary", None)
+    if explicit_identity:
+        draft.beneficiary_mention = draft.beneficiary_mention or spoken_mention(text, people, found)
     if draft.category is None and not explicit_identity:
         draft.category = person["category"]
         draft.field_confidence["category"] = 0.7
@@ -70,10 +81,17 @@ def apply_answer(text, draft, asking, beneficiaries, today, *, explicit_identity
             return False
         setattr(draft, field, value)
         draft.field_confidence[field] = 1.0
+        if explicit_identity:
+            draft.field_evidence[field] = FieldEvidence(text=text, kind="normalized")
         return field == asking
 
     if asking == "beneficiary":
         answered = beneficiary_answer(text, draft, beneficiaries, explicit_identity=explicit_identity)
+        if explicit_identity:
+            if answered:
+                draft.field_evidence["beneficiary"] = FieldEvidence(text=text, kind="normalized")
+                draft.missing = [item for item in draft.missing if item != "beneficiary"]
+            return answered
     answered |= assign("category", category)
     if asking != "beneficiary" and draft.beneficiary_id is None:
         beneficiary_answer(text, draft, beneficiaries, explicit_identity=explicit_identity)

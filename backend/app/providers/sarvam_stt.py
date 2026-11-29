@@ -11,14 +11,13 @@ from .limits import CloudError, post, require_success
 URL = "https://api.sarvam.ai/speech-to-text"
 DOMAIN_TERMS = ("ANC", "PHC", "ASHA", "CHC", "TT injection", "iron tablet", "BCG", "OPV", "follow-up",
                 "newborn", "Anganwadi", "sub centre", "DOTS")
-SCRIPTS = {"ta": r"[\u0b80-\u0bff]", "hi": r"[\u0900-\u097f]", "en": r"^[A-Za-z ]+$"}
+# Compatibility hints are fixed synthetic demo names, never read from the register.
+LEGACY_TAMIL_DEMO_TERMS = ("லட்சுமி", "Lakshmi", "Murugan")
 
 
-def keyterms(people, language: str) -> list[str]:
-    aliases = [alias for person in people for alias in person["aliases"]]
-    first = [alias for alias in aliases if re.search(SCRIPTS[language], alias)]
-    remaining = [name for person in people for name in (person["name"], *person["aliases"], person["husband_name"], *person["husband_aliases"])]
-    return list(dict.fromkeys(term for term in (*first, *remaining, *DOMAIN_TERMS) if term and len(term) <= 64))[:50]
+def keyterms(language: str, *, complete: bool) -> list[str]:
+    demo_terms = LEGACY_TAMIL_DEMO_TERMS if not complete and language == "ta" else ()
+    return [*demo_terms, *DOMAIN_TERMS]
 
 
 async def transcribe(client, config: CloudConfig, audio: tuple, language: str, terms: list[str]):

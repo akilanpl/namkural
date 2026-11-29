@@ -8,7 +8,7 @@ export interface SttHandlers {
   onSilence(): void
   onProcessing?(): void
   onError(code: SttError, detail?: string): void
-  onRecording?(elapsedMs: number, speech: boolean): void
+  onRecording?(elapsedMs: number, speech: boolean, signal?: 'weak' | 'clipped'): void
   onLevel?(level: number): void
 }
 export interface SttProvider {

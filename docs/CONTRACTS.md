@@ -230,3 +230,7 @@ The per-IP bucket is shared across upstream requests. The first forwarded IP tak
   The final response also reports `duration_ms` (a conservative container
   estimate) and `transport` (`rest` or `batch`). The original upload contract
   remains available for existing clients.
+
+Voice Core drafts may include `beneficiary_mention` and `field_evidence`
+(normalized snippets supporting extracted fields). These aid review and do
+not grant confirmation or authorization. A mention may remain unresolved.

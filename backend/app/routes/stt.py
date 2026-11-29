@@ -8,7 +8,6 @@ from python_multipart.exceptions import MultipartParseError
 from python_multipart.multipart import parse_options_header
 
 from ..config import CloudConfig
-from ..db import list_beneficiaries, request_connection
 from ..models import Language
 from ..providers.limits import CloudError, outbound_client, reserve
 from ..providers.recorded_audio import webm_duration_ms
@@ -110,10 +109,8 @@ async def stt(request: Request, complete: bool = False, client: httpx.AsyncClien
             raise CloudError("invalid_upload", 422) from None
         if duration > 121_000:
             raise CloudError("audio_too_long", 422)
-    with request_connection(request) as conn:
-        people = list_beneficiaries(conn)
+    terms = keyterms(language, complete=complete)
     reserve(request, config)
-    terms = keyterms(people, language)
     method = transcribe_batch if duration is not None and duration > 30_000 else transcribe
     result = await method(client, config, audio, language, terms)
     if complete:

@@ -7,6 +7,7 @@ import { Header } from './components/Header'
 import { HomeScreen } from './components/HomeScreen'
 import { ListeningScreen } from './components/ListeningScreen'
 import { SavedScreen } from './components/SavedScreen'
+import { TranscriptReview } from './components/TranscriptReview'
 import { SpeechBubble } from './components/SpeechBubble'
 import { createVoiceCoreController } from './dialogue/controller'
 import { strings } from './i18n/strings'
@@ -36,6 +37,7 @@ export default function App() {
           <ListeningScreen snapshot={snapshot} onMic={mic} onFinish={finish} onCancel={cancel} /> : state.phase === 'saved' ?
             <SavedScreen snapshot={snapshot} onMic={mic} /> :
             <ConversationScreen snapshot={snapshot} dispatch={dispatch} onMic={mic} onFinish={finish} onCancel={cancel} />}
+        <TranscriptReview snapshot={snapshot} dispatch={dispatch} />
         <DemoDrawer busy={snapshot.listening || snapshot.processingAudio || snapshot.speaking || snapshot.extracting} state={state} dispatch={dispatch} />
       </>}
     </div>

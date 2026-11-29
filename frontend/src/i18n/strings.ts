@@ -1,6 +1,10 @@
 // NEEDS NATIVE REVIEW
 const common = {
   appName: 'NamKural – நம் குரல்', progress: '{i} / {n}',
+  searchBeneficiary: 'Search register by name', unmatchedBeneficiary: 'I could not match {name}. Check the name or search the register.',
+  editTranscript: 'Correct visit transcript', originalTranscript: 'Original transcript', correctedTranscript: 'Corrected visit text',
+  weakSignal: 'The microphone signal is low. Try moving a little closer.',
+  clippedSignal: 'The microphone signal may be distorted. Try moving a little farther away.',
   typeCorrection: 'Enter the missing detail in Demo to continue.',
   browserFallback: 'Browser speech fallback (may finish early)',
   recognized: 'Recognized', needsClarification: 'Needs clarification', notProvided: 'Not provided',
@@ -63,6 +67,10 @@ export const strings = {
   en,
   ta: {
     ...common,
+    searchBeneficiary: 'பெயரை வைத்து பதிவேட்டில் தேடுங்கள்', unmatchedBeneficiary: '{name} என்ற பெயர் பதிவேட்டில் பொருந்தவில்லை. பெயரைச் சரிபாருங்கள் அல்லது தேடுங்கள்.',
+    editTranscript: 'வருகை உரையைத் திருத்து', originalTranscript: 'முதலில் கேட்டது', correctedTranscript: 'திருத்திய வருகை உரை',
+    weakSignal: 'மைக்ரோஃபோன் ஒலி குறைவாக உள்ளது. சற்று அருகில் பேசிப் பாருங்கள்.',
+    clippedSignal: 'மைக்ரோஃபோன் ஒலி சிதையலாம். சற்று தள்ளிப் பேசிப் பாருங்கள்.',
     typeCorrection: 'விடுபட்ட விவரத்தை Demo பகுதியில் எழுதி தொடருங்கள்.',
     browserFallback: 'உலாவி பேச்சு முறை (முன்னதாக முடிவடையலாம்)',
     recognized: 'புரிந்தது', needsClarification: 'விளக்கம் தேவை', notProvided: 'கொடுக்கப்படவில்லை',

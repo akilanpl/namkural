@@ -18,6 +18,8 @@ export interface State {
   lines: string[]
   interim: string
   heard: string
+  originalTranscript?: string
+  correctedTranscript?: string
   idempotencyKey: string | null
   confirmationToken: string | null
   results: SaveResult[]
@@ -38,6 +40,7 @@ export type Event =
   | { type: 'SAVED'; response: SaveResult }
   | { type: 'SAVE_FAILED'; status: number; body: ValidationBody }
   | { type: 'SET_LANG'; lang: Lang }
+  | { type: 'CORRECT_TRANSCRIPT'; text: string }
   | { type: 'DEMO_UTTERANCE'; text: string; lang: Lang }
   | { type: 'BENEFICIARIES_LOADED'; beneficiaries: Beneficiary[] }
   | { type: 'SERVER_TODAY'; today: string }

@@ -12,7 +12,7 @@ CATEGORIES = {
 ACTIVITIES = {
     "referral": "referred|refer|referral|பரிந்துரை|அனுப்பினேன்|அனுப்பி|रेफर|रेफ़र|भेजा|bheja",
     "immunisation": "vaccine|vaccination|immunisation|immunization|தடுப்பூசி|टीका|टीकाकरण|lagwaya|लगवाया",
-    "follow_up": "follow-up|follow up|followup|ஃபாலோ அப்|ஃபாலோஅப்|फॉलो अप|फॉलोअप",
+    "follow_up": "follow-up|follow–up|follow up|followup|தொடர் பார்வை|தொடர் வருகை|ஃபாலோ அப்|ஃபாலோஅப்|फॉलो अप|फॉलोअप",
     "anc_visit": "anc|antenatal",
     "awareness": "awareness|session|health talk|meeting|விழிப்புணர்வு|जागरूकता|jagrukta",
 }

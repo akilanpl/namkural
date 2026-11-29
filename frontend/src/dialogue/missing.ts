@@ -23,22 +23,22 @@ export function clearField(draft: Draft, field: Field): Draft {
     if (category === null) delete field_confidence.category
     delete field_confidence.beneficiary_id
     delete field_confidence.beneficiary_name
-    return { ...draft, beneficiary_id: null, beneficiary_name: null, ambiguous: {}, category, field_confidence }
+    return { ...draft, beneficiary_id: null, beneficiary_name: null, beneficiary_mention: null, ambiguous: {}, category, field_confidence }
   }
   delete field_confidence[field]
   return { ...draft, [field]: null, field_confidence }
 }
 
-export function applyChoice(draft: Draft, field: Field, value: string | number, people: Beneficiary[]): Draft {
+export function applyChoice(draft: Draft, field: Field, value: string | number, people: Beneficiary[], explicitIdentity = false): Draft {
   const field_confidence = { ...draft.field_confidence }
   if (field === 'beneficiary') {
     const person = people.find(person => person.id === value)
     if (!person) return draft
     field_confidence.beneficiary_id = 1
     field_confidence.beneficiary_name = 1
-    if (!draft.category) field_confidence.category = 0.7
+    if (!draft.category && !explicitIdentity) field_confidence.category = 0.7
     return { ...draft, beneficiary_id: person.id, beneficiary_name: person.name,
-      category: draft.category ?? person.category, ambiguous: {}, field_confidence }
+      category: draft.category ?? (explicitIdentity ? null : person.category), ambiguous: {}, field_confidence }
   }
   field_confidence[field] = 1
   return { ...draft, [field]: value, field_confidence }

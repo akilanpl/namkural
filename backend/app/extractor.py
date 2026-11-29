@@ -10,7 +10,7 @@ from .lexicon import (
     ACTIVITIES, CATEGORIES, DANGERS, NATIVE, NEGATION, PLACES, SERVICES,
     SPLITTERS, matches,
 )
-from .models import FOLLOW_UP_ACTIVITIES, Candidate, ExtractResult, Service, VisitDraft
+from .models import FOLLOW_UP_ACTIVITIES, Candidate, FieldEvidence, ExtractResult, Service, VisitDraft
 from .numbers import BOUNDARY_LEFT, BOUNDARY_RIGHT, TOKEN_RE, normalize, quantities
 
 VACCINES = {"bcg", "opv", "pentavalent", "mr_vaccine"}
@@ -50,8 +50,29 @@ def best_matches(tokens: list[str], aliases: list[str]) -> float:
     )
 
 
+def identity_tokens(text: str) -> list[str]:
+    text = re.sub(r"(?<=[a-z])(?:['’]|-)(?:ku|kku|ukku)\b", " ", normalize(text))
+    return TOKEN_RE.findall(text)
+
+
+def spoken_mention(text: str, people: list, found: list) -> str | None:
+    ids = {identifier for group in found for identifier in group}
+    tokens = identity_tokens(text)
+    for person in people:
+        if person["id"] in ids:
+            for name in sorted([person["name"], *person["aliases"]], key=len, reverse=True):
+                words = identity_tokens(name)
+                for start in range(len(tokens)):
+                    if alias_score(tokens, start, words) >= 0.8:
+                        return " ".join(tokens[start:start + len(words)])
+    match = re.search(r"\b(?:visited|met)\s+([^\W\d_]+)", text, re.IGNORECASE)
+    if match and normalize(match[1]) not in {"her", "him", "their", "the", "a", "today", "yesterday"}:
+        return match[1]
+    return None
+
+
 def mentions(text: str, beneficiaries: list, *, prefer_full_alias: bool = False) -> list[dict[int, float]]:
-    tokens = TOKEN_RE.findall(normalize(text))
+    tokens = identity_tokens(text) if prefer_full_alias else TOKEN_RE.findall(normalize(text))
     aliases = [
         (person["id"], [TOKEN_RE.findall(normalize(name))
                         for name in [person["name"], *person["aliases"]]])
@@ -145,7 +166,7 @@ def resolve(people: dict, found: list, text: str, category: str | None, months: 
     candidates = [person for person_id, person in people.items() if person_id in scores]
     if not candidates:
         return None, None, {}
-    tokens = TOKEN_RE.findall(text)
+    tokens = identity_tokens(text) if explicit_identity else TOKEN_RE.findall(text)
     initial_count = len(candidates)
     if explicit_identity:
         relationships = [person for person in candidates if relationship_match(tokens, person)]
@@ -217,6 +238,15 @@ def affirmative_terms(text: str, vocabulary: dict, strict: bool) -> set[str]:
 
 def choose_activity(text: str, category: str | None, services: set[str], *, strict: bool = False) -> str | None:
     explicit = affirmative_terms(text, ACTIVITIES, strict)
+    if strict and "follow_up" in explicit:
+        followup = {"follow_up": ACTIVITIES["follow_up"]}
+        if not any(
+            not re.search(r"\b(?:next|adutha|coming|scheduled|upcoming)\b|அடுத்த|வரும்",
+                          re.split(r"[,.!?;]|\band\b", text[:match.start()])[-1])
+            and not re.match(r"\s+(?:appointment|scheduled|will be)\b", text[match.end():])
+            for match, _, _ in matches(text, followup)
+        ):
+            explicit.discard("follow_up")
     if services & VACCINES:
         explicit.add("immunisation")
     if category == "pregnant" and services & ANC_SERVICES:
@@ -254,7 +284,8 @@ def extract(transcript: str, language: str, beneficiaries: list, today: date, *,
         activity = choose_activity(text, category, services, strict=explicit_identity)
         dangers = danger_signs(text, category)
         visit_date, next_date = find_dates(text, today)
-        if not any((found, category, activity, services, dangers, visit_date, next_date)):
+        mention = spoken_mention(source, beneficiaries, found) if explicit_identity else None
+        if not any((found, mention, category, months is not None, activity, services, dangers, visit_date, next_date)):
             continue
         places = list(matches(text, PLACES))
         fields = {
@@ -281,8 +312,24 @@ def extract(transcript: str, language: str, beneficiaries: list, today: date, *,
         ]
         if activity in FOLLOW_UP_ACTIVITIES and next_date is None:
             missing.append("next_visit_date")
+        evidence = {}
+        if explicit_identity:
+            if mention:
+                evidence["beneficiary"] = FieldEvidence(text=mention, kind="normalized")
+            for field, lexicon in (("category", CATEGORIES), ("activity", ACTIVITIES), ("next_visit_place", PLACES)):
+                hit = next((match.group() for match, value, _ in matches(text, lexicon) if value == fields[field]), None)
+                if hit and fields[field] is not None:
+                    evidence[field] = FieldEvidence(text=hit, kind="normalized")
+            if months is not None:
+                hit = next(match.group() for match, value, unit in quantities(text) if unit == "month" and value == months)
+                evidence["gestation_or_age_months"] = FieldEvidence(text=hit, kind="normalized")
+            if next_date is not None:
+                for clause in re.split(r"[.!?;]", source):
+                    if find_dates(normalize(clause), today)[1] == next_date:
+                        evidence["next_visit_date"] = FieldEvidence(text=clause.strip(), kind="normalized")
+                        break
         drafts.append(VisitDraft(
-            **fields, field_confidence=confidence, missing=missing, ambiguous=ambiguous, source_text=source
+            **fields, field_confidence=confidence, missing=missing, ambiguous=ambiguous, source_text=source, beneficiary_mention=mention, field_evidence=evidence
         ))
     if not drafts:
         warnings.append("no_visit_content")

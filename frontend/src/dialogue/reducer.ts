@@ -32,7 +32,8 @@ function question(state: State, field: Asking): string {
   switch (field) {
     case 'beneficiary': {
       const candidates = draft.ambiguous.beneficiary
-      if (!candidates?.length) return t.askBeneficiary
+      if (!candidates?.length) return draft.beneficiary_mention
+        ? format(t.unmatchedBeneficiary, { name: draft.beneficiary_mention }) : t.askBeneficiary
       const first = state.beneficiaries.find(person => person.id === candidates[0].id)
       return format(t.askWhich, {
         name: first ? displayName(first, state.lang) : candidates[0].name,
@@ -146,7 +147,7 @@ export function reduce(state: State, event: Event): Transition {
       if (state.asking) return result({ ...state, paused: false, listenMode: 'answer', afterSpeak: 'none', notice: null },
         { type: 'stopAudio' }, { type: 'listen', mode: 'answer' })
       return result({ ...state, phase: 'listening', listenMode: 'new_visit', paused: false, interim: '', notice: null,
-        queue: [], asking: null, lines: [], heard: '', idempotencyKey: null, confirmationToken: null, afterSpeak: 'none' },
+        queue: [], asking: null, lines: [], heard: '', originalTranscript: undefined, correctedTranscript: undefined, idempotencyKey: null, confirmationToken: null, afterSpeak: 'none' },
       { type: 'stopAudio' }, { type: 'listen', mode: 'new_visit' })
     }
     case 'CANCEL_AUDIO':
@@ -185,6 +186,10 @@ export function reduce(state: State, event: Event): Transition {
           const merged = response.drafts[0]
           const updated = merged && state.queue[0] ? replaceDraft(next, merged) : next
           if (!response.answered) {
+            if (state.manualTurns && state.asking === 'beneficiary' &&
+                !state.queue[0]?.ambiguous.beneficiary?.length && merged?.ambiguous.beneficiary?.length) {
+              return ask({ ...updated, failures: 0, chips: false }, 'beneficiary')
+            }
             const danger = merged?.danger_signs.some(sign => !state.queue[0]?.danger_signs.includes(sign))
             const retry = failed(updated)
             return danger ? speak(retry.state, [t.danger, t.retry], retry.state.afterSpeak) : retry
@@ -225,10 +230,12 @@ export function reduce(state: State, event: Event): Transition {
       return state.afterSpeak === 'listen' && !state.paused && state.listenMode
         ? result({ ...state, afterSpeak: 'none' }, { type: 'listen', mode: state.listenMode }) : result(state)
     case 'TAP_CHOICE':
+      if (event.field === 'beneficiary' && state.queue[0]?.ambiguous.beneficiary?.length &&
+          !state.queue[0].ambiguous.beneficiary.some(candidate => candidate.id === event.value)) return result(state)
       if (!state.queue[0] || !['clarifying', 'correcting'].includes(state.phase) || state.asking !== event.field) return result(state)
       if (event.field === 'correction_field') return correction(state, event.value as Field)
       return proceed(replaceDraft({ ...state, chips: false, failures: 0 },
-        applyChoice(state.queue[0], event.field, event.value, state.beneficiaries)))
+        applyChoice(state.queue[0], event.field, event.value, state.beneficiaries, state.manualTurns)))
     case 'TAP_YES':
       if (!finalVisit(state)) return result(state)
       return state.confirmationToken ? confirm(state, state.confirmationToken) : transcript(state, t.yes, null)
@@ -254,11 +261,18 @@ export function reduce(state: State, event: Event): Transition {
       return result({ ...state, phase: 'confirming', notice: 'saveFailed', afterSpeak: 'none' })
     }
     case 'SET_LANG': return ['idle', 'saved'].includes(state.phase) ? result({ ...state, lang: event.lang }) : result(state)
+    case 'CORRECT_TRANSCRIPT': {
+      const original = state.originalTranscript ?? state.queue[0]?.source_text ?? state.heard
+      if (!original || !event.text.trim() || !['idle', 'listening', 'clarifying', 'confirming', 'correcting'].includes(state.phase)) return result(state)
+      return transcript({ ...state, originalTranscript: original, correctedTranscript: event.text,
+        phase: 'listening', listenMode: 'new_visit', asking: null, queue: [], lines: [],
+        idempotencyKey: null, confirmationToken: null, failures: 0, chips: false }, event.text, null)
+    }
     case 'DEMO_UTTERANCE': {
       if (state.phase === 'interpreting' || state.phase === 'saving') return result(state)
       const newVisit = !state.asking
       return transcript({ ...state, lang: event.lang, paused: false, notice: state.manualTurns ? null : state.notice,
-        listenMode: newVisit ? 'new_visit' : 'answer', ...(newVisit && { phase: 'listening', queue: [], asking: null }) },
+        listenMode: newVisit ? 'new_visit' : 'answer', ...(newVisit && { phase: 'listening', queue: [], asking: null, originalTranscript: undefined, correctedTranscript: undefined }) },
       event.text, null)
     }
     case 'BENEFICIARIES_LOADED': return result({ ...state, beneficiaries: event.beneficiaries })
