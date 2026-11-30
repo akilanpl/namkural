@@ -6,6 +6,8 @@ import { CareWorkspace } from './components/CareWorkspace'
 import { careStrings } from './i18n/care'
 import { ConversationScreen } from './components/ConversationScreen'
 import { DemoDrawer } from './components/DemoDrawer'
+import { DemoLogin, WorkerProfile } from './components/WorkerAccount'
+import { demoSessionActive, setDemoSession } from './config/demoWorker'
 import { Header } from './components/Header'
 import { HomeScreen } from './components/HomeScreen'
 import { ListeningScreen } from './components/ListeningScreen'
@@ -17,6 +19,8 @@ import { strings } from './i18n/strings'
 
 export default function App() {
   const [controller] = useState(createVoiceCoreController)
+  const [active, setActive] = useState(() => demoSessionActive(window.sessionStorage))
+  const [profile, setProfile] = useState(false)
   const [tab, setTab] = useState<Tab>('home')
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot)
   const { state } = snapshot
@@ -28,12 +32,29 @@ export default function App() {
   }, [controller])
   useEffect(() => { document.documentElement.lang = state.lang }, [state.lang])
 
+  const onLang = (lang: typeof state.lang) => dispatch({ type: "SET_LANG", lang })
+  function navigate(next: Tab) {
+    if (next !== tab || profile) cancel()
+    setProfile(false)
+    setTab(next)
+  }
+  function changeSession(next: boolean) {
+    cancel()
+    setProfile(false)
+    setTab("home")
+    setDemoSession(window.sessionStorage, next)
+    setActive(next)
+  }
+  if (!active) return <DemoLogin lang={state.lang} onLang={onLang} onSignIn={() => changeSession(true)} />
+
   const reviewFlow = tab === "home" && state.phase !== "idle" && state.phase !== "error"
   return <main className={reviewFlow ? "app-shell app-shell--review" : "app-shell"}>
-    <Header snapshot={snapshot} onSilence={controller.setSilenceMs} onPreference={controller.setPreference} onLang={lang => dispatch({ type: 'SET_LANG', lang })} />
+    <Header snapshot={snapshot} onSilence={controller.setSilenceMs} onPreference={controller.setPreference} onLang={onLang}
+      onProfile={() => { if (profile) navigate("home"); else { cancel(); setProfile(true) } }} />
     <div className="app-content">
       {state.notice && <p role="status" className="mx-5 mt-4 rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-800">{t[state.notice]}</p>}
-      {tab !== 'home' ? <CareWorkspace key={tab} mode={tab === 'followups' ? 'timeline' : 'kit'} lang={state.lang}
+      {profile ? <WorkerProfile lang={state.lang} onLang={onLang} onHome={() => navigate('home')}
+        onSignOut={() => changeSession(false)} onWork={() => navigate('followups')} onKit={() => navigate('kit')} /> : tab !== 'home' ? <CareWorkspace key={tab} mode={tab === 'followups' ? 'timeline' : 'kit'} lang={state.lang}
         people={state.beneficiaries} today={state.serverToday} onSaved={controller.refreshFollowups} /> : <>
         {snapshot.careResult && <p className="px-5 pt-4" role="status">{careStrings[state.lang][snapshot.careResult]}</p>}
         {snapshot.care && <div className="px-5 pt-4"><CarePanel draft={snapshot.care} lang={state.lang}
@@ -50,6 +71,6 @@ export default function App() {
         <DemoDrawer busy={snapshot.listening || snapshot.processingAudio || snapshot.speaking || snapshot.extracting || snapshot.careBusy} state={state} dispatch={dispatch} />
       </>}
     </div>
-    <BottomNav lang={state.lang} tab={tab} onTab={next => { if (next !== tab) cancel(); setTab(next) }} />
+    <BottomNav lang={state.lang} tab={tab} onTab={navigate} />
   </main>
 }

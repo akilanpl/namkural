@@ -44,3 +44,9 @@ docker compose up --build
 Optional local configuration is documented in `.env.example`. Set `SARVAM_API_KEY` for cloud transcription and playback. Set `GROQ_API_KEY` and `LLM_PROVIDER=groq` to opt into enhanced interpretation. Keep real keys in your local environment or an ignored `.env`. Without keys, typed Demo and built-in interpretation work. Settings explains unavailable cloud features.
 
 If Docker fails to connect, start the daemon or Docker Desktop. If the build fails, check registry and package network access. If the app stays unhealthy, run `docker compose ps` and `docker compose logs app`. For denied microphone access, check site permissions. If browser recognition is unavailable or its speech service fails, use typed Demo or configure Sarvam separately.
+
+## Demo worker account
+
+A fresh launch opens the voice workspace with a fictional ASHA account active. Open the avatar to view the profile or choose **Switch account / sign out** to see the demo login. The form is prefilled with worker ID `ASHA-TN-DEMO-014` and PIN `0140`. This browser-only demo gate has no server-side authentication and does not protect API access. The PIN is never stored by the app.
+
+Profile details are fictional and masked until explicitly revealed. Workspace activity is read from SQLite and reflects shared totals for all records, without worker-level attribution.

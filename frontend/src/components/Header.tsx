@@ -1,3 +1,5 @@
+import { demoWorker } from '../config/demoWorker'
+import { profileStrings } from '../i18n/profile'
 import { useState } from 'react'
 import type { Lang } from '../api/types'
 import { canChangeVoiceEngine } from '../dialogue/controller'
@@ -6,8 +8,8 @@ import { format } from '../i18n/format'
 import type { Preference } from '../voice/providerSelector'
 import { strings } from '../i18n/strings'
 
-export function Header({ snapshot, onLang, onPreference, onSilence }: {
-  snapshot: Snapshot; onLang(lang: Lang): void; onPreference(value: Preference): void; onSilence(ms: number): void
+export function Header({ snapshot, onLang, onPreference, onSilence, onProfile }: {
+  snapshot: Snapshot; onLang(lang: Lang): void; onPreference(value: Preference): void; onSilence(ms: number): void; onProfile?(): void
 }) {
   const { state, health, providers, preference } = snapshot
   const [settings, setSettings] = useState(false)
@@ -21,10 +23,18 @@ export function Header({ snapshot, onLang, onPreference, onSilence }: {
   return <header className="app-header">
     <div className="flex items-center justify-between gap-2">
       <h1 className="wordmark">{t.appName}</h1>
+      <div className="worker-header-actions">
+      {onProfile && <button type="button" className="worker-account-button" onClick={onProfile}
+        disabled={state.phase === 'saving' || state.phase === 'interpreting' || snapshot.extracting || snapshot.speaking || snapshot.careBusy}
+        aria-label={profileStrings[state.lang].profile + ': ' + demoWorker.name[state.lang]}>
+        <span className="worker-avatar" aria-hidden="true">{demoWorker.initials[state.lang]}</span>
+        <span className="worker-header-name">{demoWorker.name[state.lang]}</span>
+      </button>}
       <button type="button" aria-expanded={settings} onClick={() => setSettings(!settings)}
         className="rounded-xl border border-teal-900/15 bg-white px-2 text-sm font-semibold">
         <span aria-hidden="true">⚙ </span>{t.settings}
       </button>
+      </div>
     </div>
     <div className="mt-3 flex flex-wrap gap-2">
       {([['ta', t.langTa], ['hi', t.langHi], ['en', t.langEn]] as const).map(([lang, label]) =>

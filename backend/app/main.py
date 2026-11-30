@@ -16,7 +16,7 @@ from .confirmation import ConfirmationError, Confirmations
 from .db import connect, migrate_followups
 from .providers.limits import CloudError, CloudLimits, error_response
 from .providers.tts_cache import TtsCache
-from .routes import care, beneficiaries, followups, health, interpret, stt, tts, visits
+from .routes import care, beneficiaries, followups, health, interpret, stt, tts, visits, workspace_summary
 from .seed import seed
 
 SCHEMA = Path(__file__).with_name("schema.sql")
@@ -89,7 +89,7 @@ def create_app(data_dir: str | Path | None = None, seed_today: date | None = Non
             content={"detail": [{"loc": item["loc"], "msg": item["msg"], "type": item["type"]} for item in details]},
         )
 
-    for module in (health, beneficiaries, interpret, visits, followups, stt, tts, care):
+    for module in (health, beneficiaries, interpret, visits, followups, stt, tts, care, workspace_summary):
         application.include_router(module.router, prefix="/api")
 
     if Path("static").is_dir():
