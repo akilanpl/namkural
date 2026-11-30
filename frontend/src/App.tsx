@@ -38,6 +38,15 @@ export default function App() {
     setProfile(false)
     setTab(next)
   }
+  function openProfile() {
+    if (profile) return
+    cancel()
+    setProfile(true)
+  }
+  function recordFromNavigation() {
+    if (profile || tab !== 'home') navigate('home')
+    mic()
+  }
   function changeSession(next: boolean) {
     cancel()
     setProfile(false)
@@ -47,10 +56,10 @@ export default function App() {
   }
   if (!active) return <DemoLogin lang={state.lang} onLang={onLang} onSignIn={() => changeSession(true)} />
 
-  const reviewFlow = tab === "home" && state.phase !== "idle" && state.phase !== "error"
+  const reviewFlow = !profile && tab === "home" && state.phase !== "idle" && state.phase !== "error"
   return <main className={reviewFlow ? "app-shell app-shell--review" : "app-shell"}>
-    <Header snapshot={snapshot} onSilence={controller.setSilenceMs} onPreference={controller.setPreference} onLang={onLang}
-      onProfile={() => { if (profile) navigate("home"); else { cancel(); setProfile(true) } }} />
+    <Header compact={profile} snapshot={snapshot} onSilence={controller.setSilenceMs} onPreference={controller.setPreference} onLang={onLang}
+      onProfile={profile ? () => navigate("home") : openProfile} />
     <div className="app-content">
       {state.notice && <p role="status" className="mx-5 mt-4 rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-800">{t[state.notice]}</p>}
       {profile ? <WorkerProfile lang={state.lang} onLang={onLang} onHome={() => navigate('home')}
@@ -61,7 +70,7 @@ export default function App() {
           busy={snapshot.careBusy || snapshot.speaking || snapshot.listening || snapshot.processingAudio}
           onAnswer={answer => void controller.careAnswer(answer)} onClose={controller.clearCare} /></div>}
         {state.phase === 'idle' || state.phase === 'error' ? <>
-          <HomeScreen snapshot={snapshot} onMic={mic} />
+          <HomeScreen snapshot={snapshot} onMic={mic} onWork={() => navigate("followups")} onKit={() => navigate("kit")} />
           {state.lines.length > 0 && <div className="px-5 pb-4"><SpeechBubble lines={state.lines} line={snapshot.line} /></div>}
         </> : state.phase === 'listening' && state.listenMode === 'new_visit' ?
           <ListeningScreen snapshot={snapshot} onMic={mic} onFinish={finish} onCancel={cancel} /> : state.phase === 'saved' ?
@@ -71,6 +80,7 @@ export default function App() {
         <DemoDrawer busy={snapshot.listening || snapshot.processingAudio || snapshot.speaking || snapshot.extracting || snapshot.careBusy} state={state} dispatch={dispatch} />
       </>}
     </div>
-    <BottomNav lang={state.lang} tab={tab} onTab={navigate} />
+    <BottomNav lang={state.lang} tab={tab} profile={profile} onTab={navigate} onProfile={openProfile}
+      onMic={recordFromNavigation} micDisabled={reviewFlow || snapshot.careBusy || snapshot.speaking} />
   </main>
 }

@@ -1,5 +1,6 @@
 // NEEDS NATIVE REVIEW
 const common = {
+  workspaceNav: 'Workspace', workerGreeting: 'Hello, {name}', todayCount: 'Due today', overdueCount: 'Overdue', listeningLanguages: 'Tamil, Hindi or English', readBack: 'Read-back',
   reviewVisit: 'Review visit', reviewHint: 'Check the details before saving.',
   saveVisit: 'Yes, save visit', correctVisit: 'Make a correction',
   savedHeading: 'Visit saved', viewWork: 'View related work', remindersHeading: 'Reminders',
@@ -84,6 +85,7 @@ export const strings = {
   en,
   ta: {
     ...common,
+    workspaceNav: 'பணியிடம்', workerGreeting: 'வணக்கம், {name}', todayCount: 'இன்று', overdueCount: 'காலம் கடந்தவை', listeningLanguages: 'தமிழ், இந்தி அல்லது ஆங்கிலம்', readBack: 'பதிவின் சுருக்கம்',
     careIntentUnclear: 'தொடர் வருகையைச் சேர்க்கவா, முடிக்கவா, தேதியை மாற்றவா அல்லது ரத்து செய்யவா என்று சொல்லுங்கள்.',
     cloudAuthentication: 'சார்வம் சாவி ஏற்கப்படவில்லை. அமைப்பைச் சரிபாருங்கள்.',
     cloudInput: 'இந்த ஒலியைச் செயலாக்க முடியவில்லை. மீண்டும் பதிவு செய்யுங்கள் அல்லது தட்டச்சு செய்யுங்கள்.',
@@ -148,6 +150,7 @@ export const strings = {
   },
   hi: {
     ...common,
+    workspaceNav: 'कार्यस्थल', workerGreeting: 'नमस्ते, {name}', todayCount: 'आज देय', overdueCount: 'समय बीता', listeningLanguages: 'तमिल, हिन्दी या अंग्रेज़ी', readBack: 'रिकॉर्ड का सारांश',
     careIntentUnclear: 'बताएँ कि फ़ॉलो-अप बनाना, पूरा करना, उसकी तारीख बदलना या रद्द करना है।',
     cloudAuthentication: 'Sarvam ने कुंजी अस्वीकार की। सेटअप जाँचें।',
     cloudInput: 'यह ऑडियो संसाधित नहीं हुआ। फिर रिकॉर्ड करें या टाइप करें।',

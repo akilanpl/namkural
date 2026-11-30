@@ -23,11 +23,11 @@ export function ConversationScreen({ snapshot, dispatch, onMic, onFinish, onCanc
   const [dirty, setDirty] = useState(false)
   const confirming = state.phase === "confirming"
   const identityChoices = !controlsBusy && state.asking === "beneficiary"
-  return <section className="space-y-4 px-5 py-5">
+  return <section className="conversation-screen space-y-4">
     {state.total > 1 && <p className="text-right font-semibold tabular-nums text-teal-950">{format(t.progress, { i: state.position, n: state.total })}</p>}
     {extracting && <p role="status">{t.extracting}</p>}
     {confirming && <header className="review-intro"><h2>{t.reviewVisit}</h2><p>{t.reviewHint}</p>{state.correctedTranscript && <p className="helper">{t.correctedLabel}</p>}</header>}
-    <SpeechBubble lines={state.lines.length ? state.lines : busy && !extracting ? [t.thinking] : []} line={line} />
+    {!confirming && <SpeechBubble lines={state.lines.length ? state.lines : busy && !extracting ? [t.thinking] : []} line={line} />}
     {identityChoices && !state.manualTurns && <Chips state={state} dispatch={dispatch} />}
     {!confirming && <TranscriptReview snapshot={snapshot} dispatch={dispatch} />}
     {person && <BeneficiaryDetails person={person} lang={state.lang} />}
@@ -38,6 +38,7 @@ export function ConversationScreen({ snapshot, dispatch, onMic, onFinish, onCanc
         busy={controlsBusy} dirty={dirty} dispatch={dispatch} onDirty={setDirty} /> :
         <FieldCards draft={draft} lang={state.lang} people={state.beneficiaries} compact={confirming} />}
     </>}
+    {confirming && <SpeechBubble lines={state.lines} line={line} label={t.readBack} />}
     {state.interim && <p className="helper break-words">{t.interimLabel} · {state.interim}</p>}
     {snapshot.groqFallback && <p role="status" className="text-sm text-slate-600">{t.groqFallbackRules}</p>}
     {!controlsBusy && !dirty && !identityChoices && <Chips state={state} dispatch={dispatch} />}

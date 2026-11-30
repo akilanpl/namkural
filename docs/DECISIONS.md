@@ -152,3 +152,10 @@ The existing complete-utterance pipeline sends a finalized turn to the
 deterministic care router before optional Groq. Matched commands never
 go to Groq. The same microphone and typed Demo can answer clarification and
 confirm a care draft. No capture or synthesis configuration was changed.
+
+## Responsive frontend revamp
+
+- Use one navigation component for the mobile bottom bar and the desktop rail. Its microphone action calls the existing voice controller.
+- Translate new interface labels through the existing language dictionaries. Use platform fonts for Tamil and Devanagari.
+- Use measured audio level for waveform bars. The listening panel shows status and controls when the provider supplies no audio-level data.
+- Keep deterministic safety wording and existing review and persistence flows.

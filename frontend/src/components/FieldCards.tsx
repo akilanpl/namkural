@@ -12,7 +12,7 @@ export function FieldCards({ draft, lang, people, compact = false }: { draft: Dr
   const name = draftName(draft, lang, people) || draft.beneficiary_mention
   const cards = [
     [t.cardName, name && (partner ? name + ' · ' + partner : name), 'beneficiary_id'],
-    [t.cardCategory, draft.category && [t[draft.category], age === null ? '' : t.fieldMonth + ' ' + age].filter(Boolean).join(' · '), 'category'],
+    [t.cardCategory, [draft.category ? t[draft.category] : '', age === null ? '' : t.fieldMonth + ' ' + age].filter(Boolean).join(' · '), 'category'],
     [t.cardActivity, draft.activity && t[draft.activity], 'activity'],
     [t.cardNext, draft.next_visit_date && dateText(draft.next_visit_date, lang), 'next_visit_date'],
     [t.cardPlace, draft.next_visit_place && placeLabels[lang][draft.next_visit_place], 'next_visit_place'],
@@ -21,16 +21,16 @@ export function FieldCards({ draft, lang, people, compact = false }: { draft: Dr
   ]
   return <dl className="field-group">
     {cards.map(([label, value, field]) => {
-      const score = draft.field_confidence[field!] ?? 0
+      const score = draft.field_confidence[field === "beneficiary_id" ? "beneficiary" : field!] ?? 0
       const missing = field === 'beneficiary_id' ? !draft.beneficiary_id
         : draft.missing.some(required => required === field || (field === 'category' && required === 'gestation_or_age_months'))
       if (compact && !value && !missing) return null
-      const tone = missing ? 'bg-amber-50 border-amber-200' : value && score >= 0.8
-        ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-slate-200'
-      return <div key={field} className={`field-row px-3 py-3 ${tone}`}>
-        <dt className="text-sm font-semibold text-slate-700">{label}</dt>
+      const tone = !value ? 'missing' : missing || score < 0.8 ? 'check' : 'supported'
+      return <div key={field} className="field-row" data-tone={tone}>
+        <dt>{label}</dt>
+        <span className="field-marker" aria-hidden="true">{tone === "supported" ? "✓" : tone === "check" ? "?" : "–"}</span>
         <dd className="break-words font-medium">{value || '—'}</dd>
-        <p className="text-sm text-slate-600">{missing ? t.needsClarification : value ? t.recognized : t.notProvided}</p>
+        <p className="text-sm text-slate-600">{missing || tone === "check" ? t.needsClarification : value ? t.recognized : t.notProvided}</p>
       </div>
     })}
   </dl>

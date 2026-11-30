@@ -1,3 +1,4 @@
+import { InterfaceIcon } from './InterfaceIcon'
 import { useEffect, useState } from 'react'
 import type { Lang } from '../api/types'
 import { acceptsDemoCredentials, demoWorker } from '../config/demoWorker'
@@ -23,7 +24,7 @@ export function DemoLogin({ lang, onLang, onSignIn }: LanguageProps & { onSignIn
   const [invalid, setInvalid] = useState(false)
   return <main className="worker-login">
     <section className="worker-login-card">
-      <p className="worker-brand">{strings[lang].appName}</p>
+      <p className="wordmark worker-brand"><InterfaceIcon name="brand" />{strings[lang].appName}</p>
       <h1>{t.welcome}</h1>
       <p className="helper">{t.disclosure}</p>
       <LanguageSelect lang={lang} onLang={onLang} />
@@ -42,11 +43,12 @@ export function DemoLogin({ lang, onLang, onSignIn }: LanguageProps & { onSignIn
   </main>
 }
 
-function PrivateField({ label, value, lang }: { label: string; value: string | number; lang: Lang }) {
+function PrivateField({ label, value, lang, icon }: { label: string; value: string | number; lang: Lang; icon: "age" | "pin" | "phone" }) {
   const [shown, setShown] = useState(false)
   const t = profileStrings[lang]
   const action = shown ? t.hide : t.show
-  return <div className="worker-private-row">
+  return <div className="worker-private-row" data-shown={shown}>
+    <span className="profile-icon"><InterfaceIcon name={icon} /></span>
     <dt>{label}</dt>
     <dd>{shown ? value : '••••••'}</dd>
     <button type="button" className="action-secondary" aria-label={action + ' ' + label} onClick={() => setShown(!shown)}>
@@ -79,20 +81,23 @@ export function WorkerProfile({ lang, onLang, onHome, onSignOut, onWork, onKit }
   return <div className="worker-profile">
     <button type="button" className="action-secondary" onClick={onHome}>‹ {t.home}</button>
     <section className="worker-identity">
-      <span className="worker-avatar" aria-hidden="true">{demoWorker.initials[lang]}</span>
-      <div><p className="helper">{t.profile}</p><h2>{demoWorker.name[lang]}</h2>
-        <p>{t.role}</p><p className="helper">{demoWorker.id}</p><p className="worker-pill">{t.active}</p>
+      <p className="worker-profile-label">{t.profile}</p>
+      <div className="worker-nameplate">
+        <span className="worker-avatar" aria-hidden="true">{demoWorker.initials[lang]}</span>
+        <div><h2>{demoWorker.name[lang]}</h2><p>{t.role}</p></div>
       </div>
+      <p className="worker-id">{demoWorker.id}</p>
+      <p className="worker-pill">{t.active}</p>
     </section>
-    <section><h3>{t.personal}</h3><p className="helper">{t.hidden}</p><dl>
-      <PrivateField label={t.age} value={demoWorker.age} lang={lang} />
-      <PrivateField label={t.address} value={demoWorker.address} lang={lang} />
-      <PrivateField label={t.phone} value={demoWorker.phone} lang={lang} />
+    <section className="worker-personal"><h3><span className="profile-icon"><InterfaceIcon name="lock" /></span>{t.personal}</h3><p className="helper">{t.hidden}</p><dl>
+      <PrivateField icon="age" label={t.age} value={demoWorker.age} lang={lang} />
+      <PrivateField icon="pin" label={t.address} value={demoWorker.address} lang={lang} />
+      <PrivateField icon="phone" label={t.phone} value={demoWorker.phone} lang={lang} />
     </dl></section>
     <section><h3>{t.assignment}</h3><dl className="worker-grid">
       {assignments.map(key => <div key={key}><dt>{t[key]}</dt><dd>{demoWorker[key]}</dd></div>)}
     </dl><LanguageSelect lang={lang} onLang={onLang} /></section>
-    <section><h3>{t.summary}</h3><p className="helper">{t.period}</p>
+    <section className="worker-summary"><h3>{t.summary}</h3><p className="helper">{t.period}</p>
       {summary === null ? <p role="status">{t.loading}</p> : summary === 'error' ?
         <><p role="alert">{t.error}</p><button type="button" className="action-secondary"
           onClick={() => { setSummary(null); setAttempt(attempt + 1) }}>{t.retry}</button></> :

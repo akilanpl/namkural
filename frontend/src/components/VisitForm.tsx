@@ -11,7 +11,7 @@ const copy = {
   ta: { title: 'வருகைப் படிவம்', register: 'பதிவேட்டிலிருந்து', visit: 'வருகை தேதி', apply: 'திருத்தங்களைச் சரிபார்', reset: 'திருத்தங்களை மீட்டமை', cancel: 'வரைவை நீக்கு', missing: 'சரிபார்க்க வேண்டியவை', reported: 'பேச்சு உரையில் தெரிவித்தவை' },
   hi: { title: 'मुलाक़ात का फ़ॉर्म', register: 'रजिस्टर से', visit: 'मुलाक़ात की तारीख', apply: 'बदलावों की समीक्षा करें', reset: 'बदलाव रीसेट करें', cancel: 'मसौदा हटाएँ', missing: 'जाँच आवश्यक', reported: 'मूल विवरण में बताया गया' },
 }
-const field = 'block min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3'
+const field = 'care-field'
 
 export function VisitForm({ draft, lang, people, busy, dirty, dispatch, onDirty }: {
   draft: Draft; lang: Lang; people: Beneficiary[]; busy: boolean; dirty: boolean; dispatch(event: Event): void; onDirty(dirty: boolean): void
@@ -22,7 +22,7 @@ export function VisitForm({ draft, lang, people, busy, dirty, dispatch, onDirty 
   const sameName = person ? people.filter(p => p.name === person.name) : draft.ambiguous.beneficiary
   const labels = { beneficiary: t.cardName, category: t.cardCategory, activity: t.cardActivity,
     gestation_or_age_months: t.fieldMonth, next_visit_date: t.cardNext }
-  return <section className="care-card" aria-label={l.title}>
+  return <section className="care-card visit-form" aria-label={l.title}>
     <h2 className="section-title">{l.title}</h2>
     {draft.missing.length > 0 && <p role="status">{l.missing} · {draft.missing.map(key => labels[key]).join(' · ')}</p>}
     <BeneficiaryPicker people={people} candidates={sameName} lang={lang} disabled={busy || dirty}
@@ -44,7 +44,7 @@ export function VisitForm({ draft, lang, people, busy, dirty, dispatch, onDirty 
       onDirty(false)
       if (Object.keys(changes).length) dispatch({ type: 'EDIT_VISIT', changes })
     }}>
-      <fieldset disabled={busy} className="space-y-3">
+      <fieldset disabled={busy} className="visit-fields">
         <label>{l.visit}<input className={field} type="date" name="visit_date" defaultValue={draft.visit_date} required /></label>
         <label>{t.cardCategory}{draft.field_provenance?.category === 'register' && <span className="helper"> · {l.register}</span>}<select className={field} name="category" defaultValue={draft.category ?? ''}>
           <option value="">—</option>{categories.map(key => <option value={key} key={key}>{t[key]}</option>)}
@@ -69,6 +69,6 @@ export function VisitForm({ draft, lang, people, busy, dirty, dispatch, onDirty 
     </form>
     <button type="button" className="action-secondary" disabled={busy}
       onClick={() => dispatch({ type: 'DISCARD_VISIT' })}>{l.cancel}</button>
-    <p className="helper">{l.reported}</p><p className="break-words">{draft.source_text}</p>
+    <div className="speech-bubble"><p className="speech-label">{l.reported}</p><p>{draft.source_text}</p></div>
   </section>
 }
