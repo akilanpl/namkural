@@ -21,8 +21,8 @@ WEEKDAYS = {
 WEEKDAY_PHRASES = {f"weekday-{day}": words for day, words in WEEKDAYS.items()}
 DATE_PHRASES = {**RELATIVE, **WEEKDAY_PHRASES}
 PAST = set(normalize("ago back முன் pehle पहले").split())
-AFTER = set(normalize("baad बाद").split())
-TAMIL_UNITS = set("வாரம் வாரத்தில் வாரத்துல நாள் நாளில் நாள்ல".split())
+AFTER = set(normalize("baad बाद பிறகு la").split())
+TAMIL_UNITS = set("வாரம் வாரத்தில் வாரத்துல வாரங்களுக்கு வாரங்களுக்குப் நாள் நாளில் நாள்ல".split())
 
 
 def find_dates(text: str, today: date) -> tuple[date | None, date | None]:
@@ -50,6 +50,7 @@ def find_dates(text: str, today: date) -> tuple[date | None, date | None]:
         if not (
             (before and before[-1] in {"in", "after"})
             or (after and after[0] in AFTER)
+            or match["locative"] is not None
             or match["unit"] in TAMIL_UNITS
             or (match["unit"] == "naal" and after[:1] == ["la"])
         ):

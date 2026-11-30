@@ -20,7 +20,7 @@ NUMBER_WORDS = (
 WORDS = {word: value for value, group in enumerate(NUMBER_WORDS) for word in group.split()}
 UNITS = {
     "month": "month months மாசம் மாதம் மாத maasam masam maatham mahine mahina महीने महीना",
-    "week": "week weeks வாரம் வாரத்தில் வாரத்துல vaaram hafte hafta हफ्ते हफ्ता सप्ताह",
+    "week": "week weeks வாரம் வாரத்தில் வாரத்துல வாரங்களுக்கு வாரங்களுக்குப் vaaram hafte hafta हफ्ते हफ्ता सप्ताह",
     "day": "day days நாள் நாளில் நாள்ல naal naalil din दिन",
 }
 UNIT_KIND = {unit: kind for kind, units in UNITS.items() for unit in units.split()}
@@ -36,7 +36,7 @@ def alternatives(words) -> str:
 
 QUANTITY = re.compile(
     BOUNDARY_LEFT + rf"(?P<number>[0-9]+|{alternatives(WORDS)})(?:st|nd|rd|th|வது)?"
-    rf"[ -]?(?P<unit>{alternatives(UNIT_KIND)})" + BOUNDARY_RIGHT
+    rf"[ -]?(?P<unit>{alternatives(UNIT_KIND)})(?P<locative>ல)?" + BOUNDARY_RIGHT
 )
 
 

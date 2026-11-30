@@ -2,7 +2,7 @@ import type { Beneficiary, Draft, Field } from '../api/types'
 
 export const followupActivities = ['anc_visit', 'immunisation', 'follow_up']
 export const categories = ['pregnant', 'newborn', 'child', 'tb', 'other'] as const
-export const activities = ['anc_visit', 'immunisation', 'follow_up', 'awareness', 'referral'] as const
+export const activities = ['anc_visit', 'immunisation', 'follow_up', 'awareness', 'referral', 'counselling'] as const
 export const fields = ['beneficiary', 'category', 'gestation_or_age_months', 'activity', 'next_visit_date'] as const
 
 export function computeMissing(draft: Draft): Field[] {
@@ -29,16 +29,18 @@ export function clearField(draft: Draft, field: Field): Draft {
   return { ...draft, [field]: null, field_confidence }
 }
 
-export function applyChoice(draft: Draft, field: Field, value: string | number, people: Beneficiary[], explicitIdentity = false): Draft {
+export function applyChoice(draft: Draft, field: Field, value: string | number, people: Beneficiary[], _explicitIdentity = false): Draft {
   const field_confidence = { ...draft.field_confidence }
   if (field === 'beneficiary') {
     const person = people.find(person => person.id === value)
     if (!person) return draft
     field_confidence.beneficiary_id = 1
     field_confidence.beneficiary_name = 1
-    if (!draft.category && !explicitIdentity) field_confidence.category = 0.7
+    const useRegister = !draft.category || draft.field_provenance?.category === 'register'
+    if (useRegister) field_confidence.category = 0.7
     return { ...draft, beneficiary_id: person.id, beneficiary_name: person.name,
-      category: draft.category ?? (explicitIdentity ? null : person.category), ambiguous: {}, field_confidence }
+      category: useRegister ? person.category : draft.category, ambiguous: {}, field_confidence,
+      field_provenance: useRegister ? { ...draft.field_provenance, category: 'register' } : draft.field_provenance }
   }
   field_confidence[field] = 1
   return { ...draft, [field]: value, field_confidence,

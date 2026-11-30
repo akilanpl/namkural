@@ -2,7 +2,7 @@ import type { CareDraft, Programme } from './care'
 
 export type Lang = 'ta' | 'hi' | 'en'
 export type Category = 'pregnant' | 'newborn' | 'child' | 'tb' | 'other'
-export type Activity = 'anc_visit' | 'immunisation' | 'follow_up' | 'awareness' | 'referral'
+export type Activity = 'anc_visit' | 'immunisation' | 'follow_up' | 'awareness' | 'referral' | 'counselling'
 export type Place = 'PHC' | 'CHC' | 'SubCentre' | 'Anganwadi' | 'Hospital'
 export type Service = 'iron_tablet' | 'folic_acid' | 'calcium' | 'tt_injection' | 'bcg' | 'opv' | 'pentavalent' | 'mr_vaccine' | 'vitamin_a' | 'ors' | 'bp_check' | 'weight_check' | 'tb_medicine'
 export type Danger = 'bleeding' | 'convulsions' | 'severe_headache' | 'no_fetal_movement' | 'newborn_fever'
@@ -24,7 +24,7 @@ export interface Draft {
   services_given: Service[]
   danger_signs: Danger[]
   field_conflicts?: Field[]
-  field_provenance?: Record<string, 'rules' | 'groq' | 'user_corrected'>
+  field_provenance?: Record<string, 'rules' | 'groq' | 'user_corrected' | 'register'>
   field_evidence?: Record<string, { text: string; kind: 'explicit' | 'normalized' }>
   field_confidence: Record<string, number>
   missing: Field[]

@@ -156,8 +156,9 @@ def test_registered_full_alias_can_resolve_a_shared_name(people):
 
 def test_registered_profile_is_not_reported_as_current_state(client):
     draft, = interpret(client, "Lakshmi wife of Murugan. Follow-up completed.")["drafts"]
-    assert draft["beneficiary_id"] == 1 and draft["category"] is None
-    assert "category" in draft["missing"]
+    assert draft["beneficiary_id"] == 1 and draft["category"] == "pregnant"
+    assert draft["field_provenance"]["category"] == "register"
+    assert "category" not in draft["field_evidence"]
 
 
 @pytest.mark.parametrize("response,expected", [

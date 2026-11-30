@@ -221,3 +221,37 @@ it('blocks another turn while uploading and ignores a result following cancellat
   expect(interpret).not.toHaveBeenCalled()
   expect(controller.getSnapshot()).toMatchObject({ processingAudio: false, state: { phase: 'idle' } })
 })
+
+it('keeps Priya selected from a mixed-script microphone transcript through counselling and confirmation', async () => {
+  const controller = await start()
+  const text = 'இன்னைக்கு பிரியாவோட home visit பண்ணோம்'
+  const source = { beneficiary_id: 3, beneficiary_name: 'Priya', beneficiary_mention: 'பிரியாவோட',
+    category: 'newborn', activity: null, gestation_or_age_months: null, next_visit_date: null, next_visit_place: null,
+    visit_date: '2026-11-29', services_given: [], danger_signs: [], field_confidence: { category: 0.7 },
+    field_provenance: { category: 'register' }, ambiguous: {}, source_text: text, missing: ['activity'] } as const
+  const initial = { intent: 'record_visit', engine: 'rules', today: '2026-11-29', warnings: [],
+    command: null, correction_field: null, answered: false, drafts: [source] } as unknown as Interpretation
+  const interpret = vi.spyOn(api, 'interpret').mockResolvedValueOnce(initial)
+    .mockResolvedValueOnce({ ...initial, intent: 'answer', answered: true,
+      drafts: [{ ...initial.drafts[0], activity: 'counselling', missing: [] }] })
+    .mockImplementationOnce(() => new Promise<Interpretation>(() => {}))
+  const save = vi.spyOn(api, 'save')
+  speak.mockImplementation((_lines, _lang, handlers) => handlers.onDone())
+  vi.stubGlobal('fetch', vi.fn(async (path: string) => path.startsWith('/api/stt')
+    ? { ok: true, json: async () => ({ transcript: text }) }
+    : { ok: false, json: async () => ({ error: { code: 'timeout' } }) }))
+  controller.mic()
+  await vi.advanceTimersByTimeAsync(140)
+  controller.finish()
+  await vi.advanceTimersByTimeAsync(20)
+  expect(interpret).toHaveBeenNthCalledWith(1, text, 'ta', undefined, true, expect.any(AbortSignal))
+  expect(controller.getSnapshot().state).toMatchObject({ asking: 'activity', queue: [{ beneficiary_id: 3, category: 'newborn' }] })
+  controller.dispatch({ type: 'DEMO_UTTERANCE', text: 'ஆலோசனை வழங்கினேன்', lang: 'ta' })
+  await vi.advanceTimersByTimeAsync(20)
+  expect(interpret.mock.calls[1]?.[2]?.draft.beneficiary_id).toBe(3)
+  expect(controller.getSnapshot().state).toMatchObject({ asking: 'confirm', queue: [{ beneficiary_id: 3, activity: 'counselling' }] })
+  controller.dispatch({ type: 'TAP_YES' })
+  expect(interpret.mock.calls[2]?.[2]?.final_visit).toMatchObject({ beneficiary_id: 3, activity: 'counselling', transcript: text })
+  expect(save).not.toHaveBeenCalled()
+  controller.stopAudio()
+})

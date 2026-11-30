@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Category = Literal["pregnant", "newborn", "child", "tb", "other"]
-Activity = Literal["anc_visit", "immunisation", "follow_up", "awareness", "referral"]
+Activity = Literal["anc_visit", "immunisation", "follow_up", "awareness", "referral", "counselling"]
 Service = Literal[
     "iron_tablet", "folic_acid", "calcium", "tt_injection", "bcg", "opv",
     "pentavalent", "mr_vaccine", "vitamin_a", "ors", "bp_check", "weight_check",
@@ -46,7 +46,7 @@ class VisitDraft(BaseModel):
     source_text: str
     beneficiary_mention: str | None = None
     field_evidence: dict[str, FieldEvidence] = Field(default_factory=dict)
-    field_provenance: dict[str, Literal["rules", "groq", "user_corrected"]] = Field(default_factory=dict)
+    field_provenance: dict[str, Literal["rules", "groq", "user_corrected", "register"]] = Field(default_factory=dict)
     field_conflicts: list[str] = Field(default_factory=list)
 
 

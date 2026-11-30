@@ -80,7 +80,8 @@ async def interpret(payload: InterpretRequest, request: Request, response: Respo
                         primary += ". " + segment
                     continue
                 substantive = index == 0 and any(
-                    d.category or d.gestation_or_age_months is not None or d.danger_signs
+                    (d.category and d.field_provenance.get("category") != "register")
+                    or d.gestation_or_age_months is not None or d.danger_signs
                     for d in result.drafts
                 )
                 if not substantive:
@@ -99,7 +100,8 @@ async def interpret(payload: InterpretRequest, request: Request, response: Respo
                 result = interpret_turn(primary, payload.language, people, today, explicit_identity=payload.explicit_identity)
     if (payload.care_actions and payload.context is None and not care
             and re.search(r"\bfollow[ -]?up\s+update\b|தொடர் வருகையை புதுப்பி", normalize(transcript))
-            and not any(d.category or d.danger_signs or d.services_given for d in result.drafts)):
+            and not any((d.category and d.field_provenance.get("category") != "register")
+                        or d.danger_signs or d.services_given for d in result.drafts)):
         return {"intent": "unknown", "drafts": [], "warnings": ["care_intent_unclear"],
                 "engine": "rules", "today": today, "command": None, "correction_field": None,
                 "answered": False, "llm": meta(fallback_reason="skipped")}

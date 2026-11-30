@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS visits (
     beneficiary_id INTEGER NOT NULL REFERENCES beneficiaries(id),
     visit_date TEXT NOT NULL,
     category TEXT NOT NULL,
-    activity TEXT NOT NULL CHECK (activity IN ('anc_visit','immunisation','follow_up','awareness','referral')),
+    activity TEXT NOT NULL CHECK (activity IN ('anc_visit','immunisation','follow_up','awareness','referral','counselling')),
     services_given TEXT NOT NULL DEFAULT '[]',
     danger_signs TEXT NOT NULL DEFAULT '[]',
     gestation_or_age_months INTEGER,

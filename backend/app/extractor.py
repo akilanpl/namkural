@@ -36,10 +36,23 @@ def token_score(token: str, alias: str) -> float:
     return 0.0
 
 
-def alias_score(tokens: list[str], start: int, words: list[str]) -> float:
+TAMIL_NAME_SUFFIXES = frozenset(("ஓட", "வோட", "யோட", "ோட", "உடன்", "வுடன்", "யுடன்",
+    "உடைய", "வுடைய", "யுடைய", "க்கு", "வுக்கு", "யுக்கு", "க்கிட்ட", "விடம்", "யிடம்"))
+
+
+def identity_score(token: str, alias: str) -> float:
+    if token.startswith(alias) and token[len(alias):] in TAMIL_NAME_SUFFIXES:
+        return 1.0
+    if re.search(r"[\u0b80-\u0bff]", alias):
+        return float(token == alias)
+    return token_score(token, alias)
+
+
+def alias_score(tokens: list[str], start: int, words: list[str], *, explicit=False) -> float:
     if not words or len(tokens) - start < len(words):
         return 0.0
-    return min(token_score(tokens[start + offset], word) for offset, word in enumerate(words))
+    score = identity_score if explicit else token_score
+    return min(score(tokens[start + offset], word) for offset, word in enumerate(words))
 
 
 def best_matches(tokens: list[str], aliases: list[str]) -> float:
@@ -58,17 +71,21 @@ def identity_tokens(text: str) -> list[str]:
 def spoken_mention(text: str, people: list, found: list) -> str | None:
     ids = {identifier for group in found for identifier in group}
     tokens = identity_tokens(text)
+    original = TOKEN_RE.findall(re.sub(r"(?<=[a-z])(?:['’]|-)(?:ku|kku|ukku)\b", " ", text, flags=re.I))
     for person in people:
         if person["id"] in ids:
             for name in sorted([person["name"], *person["aliases"]], key=len, reverse=True):
                 words = identity_tokens(name)
                 for start in range(len(tokens)):
-                    if alias_score(tokens, start, words) >= 0.8:
-                        return " ".join(tokens[start:start + len(words)])
+                    if alias_score(tokens, start, words, explicit=True) >= 0.8:
+                        matched = tokens[start:start + len(words)]
+                        surface = original[start:start + len(words)]
+                        return " ".join(surface if [normalize(word) for word in surface] == matched else matched)
     match = re.search(r"\b(?:visited|met)\s+([^\W\d_]+)", text, re.IGNORECASE)
     if match and normalize(match[1]) not in {"her", "him", "their", "the", "a", "today", "yesterday"}:
         return match[1]
-    return None
+    match = re.search(r"([\u0b80-\u0bff]+?)(?:வோட|யோட|வுடன்|யுடன்|வுடைய|யுடைய|ஓட)\s+(?:வீட்ட[ுி][^\s]*|home\s+visit)", text, re.I)
+    return match[1] if match else None
 
 
 def mentions(text: str, beneficiaries: list, *, prefer_full_alias: bool = False) -> list[dict[int, float]]:
@@ -83,7 +100,7 @@ def mentions(text: str, beneficiaries: list, *, prefer_full_alias: bool = False)
         scores = {}
         exact_long = set()
         for person_id, names in aliases:
-            matches_at_start = [(alias_score(tokens, start, name), len(name)) for name in names]
+            matches_at_start = [(alias_score(tokens, start, name, explicit=prefer_full_alias), len(name)) for name in names]
             score = max((score for score, _ in matches_at_start), default=0.0)
             if prefer_full_alias and any(score == 1 and length > 1 for score, length in matches_at_start):
                 exact_long.add(person_id)
@@ -248,6 +265,8 @@ def choose_activity(text: str, category: str | None, services: set[str], *, stri
             for match, _, _ in matches(text, followup)
         ):
             explicit.discard("follow_up")
+    if "counselling" in explicit:
+        return "counselling"
     if services & VACCINES:
         explicit.add("immunisation")
     if category == "pregnant" and services & ANC_SERVICES:
@@ -282,7 +301,7 @@ def extract(transcript: str, language: str, beneficiaries: list, today: date, *,
             months = None
 
         person, name_confidence, ambiguous = resolve(people, found, text, category, months, explicit_identity)
-        if person and category is None and not explicit_identity:
+        if person and category is None:
             category = person["category"]
         services = affirmative_terms(text, SERVICES, explicit_identity)
         activity = choose_activity(text, category, services, strict=explicit_identity)
@@ -335,6 +354,8 @@ def extract(transcript: str, language: str, beneficiaries: list, today: date, *,
                         evidence["next_visit_date"] = FieldEvidence(text=clause.strip(), kind="normalized")
                         break
         provenance = dict.fromkeys(confidence, "rules")
+        if category and not explicit_category:
+            provenance["category"] = "register"
         if mention:
             provenance["beneficiary"] = "rules"
         drafts.append(VisitDraft(

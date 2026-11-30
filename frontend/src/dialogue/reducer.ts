@@ -299,6 +299,12 @@ export function reduce(state: State, event: Event): Transition {
       }
       if ('beneficiary_id' in changes) {
         edited.beneficiary_name = person?.name ?? null
+        if (!('category' in changes) && (!draft.category || draft.field_provenance?.category === 'register')) {
+          edited.category = person?.category ?? null
+          edited.field_confidence = { ...draft.field_confidence, category: person ? 0.7 : 0 }
+          if (person) edited.field_provenance.category = 'register'
+          else delete edited.field_provenance.category
+        }
         edited.ambiguous = {}
         edited.field_provenance.beneficiary = 'user_corrected'
         delete edited.field_evidence.beneficiary

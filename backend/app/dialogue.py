@@ -59,9 +59,10 @@ def beneficiary_answer(text, draft, beneficiaries, *, explicit_identity=False):
     draft.ambiguous.pop("beneficiary", None)
     if explicit_identity:
         draft.beneficiary_mention = draft.beneficiary_mention or spoken_mention(text, people, found)
-    if draft.category is None and not explicit_identity:
+    if draft.category is None:
         draft.category = person["category"]
         draft.field_confidence["category"] = 0.7
+        draft.field_provenance["category"] = "register"
     return True
 
 
@@ -77,7 +78,8 @@ def apply_answer(text, draft, asking, beneficiaries, today, *, explicit_identity
     answered = False
 
     def assign(field, value):
-        if value is None or (field != asking and getattr(draft, field) is not None):
+        if value is None or (field != asking and getattr(draft, field) is not None
+                             and draft.field_provenance.get(field) != "register"):
             return False
         setattr(draft, field, value)
         draft.field_confidence[field] = 1.0

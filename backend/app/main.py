@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import IST, enabled
 from .confirmation import ConfirmationError, Confirmations
-from .db import connect, migrate_followups
+from .db import connect, migrate_followups, migrate_visit_activities
 from .providers.limits import CloudError, CloudLimits, error_response
 from .providers.tts_cache import TtsCache
 from .providers.sarvam_health import SarvamHealth
@@ -34,13 +34,15 @@ def create_app(data_dir: str | Path | None = None, seed_today: date | None = Non
     @asynccontextmanager
     async def lifespan(application: FastAPI):
         directory.mkdir(parents=True, exist_ok=True)
+        schema = SCHEMA.read_text(encoding="utf-8")
         with connect(db_path) as conn:
+            migrate_visit_activities(conn, schema)
             conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(
                 "BEGIN IMMEDIATE;\n"
                 + ("DROP TABLE IF EXISTS followups; DROP TABLE IF EXISTS referrals; DROP TABLE IF EXISTS visits; "
                    "DROP TABLE IF EXISTS beneficiaries;\n" if enabled("RESEED_ON_START") else "")
-                + SCHEMA.read_text(encoding="utf-8")
+                + schema
             )
             migrate_followups(conn)
             seed(conn, seed_today or datetime.now(IST).date())

@@ -10,6 +10,7 @@ CATEGORIES = {
     "child": "child|toddler|kid|bachcha|bacha|बच्चा|बच्ची",
 }
 ACTIVITIES = {
+    "counselling": "counselling|counseling|counselled|counseled|counsel panninen|counselling kuduthen|ஆலோசனை|ஆலோசனை வழங்கினேன்|ஆலோசனை கொடுத்தேன்|परामर्श",
     "referral": "referred|refer|referral|பரிந்துரை|அனுப்பினேன்|அனுப்பி|रेफर|रेफ़र|भेजा|bheja",
     "immunisation": "vaccine|vaccination|immunisation|immunization|தடுப்பூசி|टीका|टीकाकरण|lagwaya|लगवाया",
     "follow_up": "follow-up|follow–up|follow up|followup|தொடர் பார்வை|தொடர் வருகை|ஃபாலோ அப்|ஃபாலோஅப்|फॉलो अप|फॉलोअप",

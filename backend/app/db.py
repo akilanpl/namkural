@@ -59,3 +59,37 @@ def migrate_followups(conn: sqlite3.Connection):
     fields = "id, visit_id, beneficiary_id, due_date, place, status, reminder_times, done_at"
     conn.execute(f"INSERT INTO followups ({fields}) SELECT {fields} FROM followups_previous")
     conn.execute("DROP TABLE followups_previous")
+
+
+def migrate_visit_activities(conn: sqlite3.Connection, schema: str):
+    current = conn.execute("SELECT sql FROM sqlite_master WHERE name='visits'").fetchone()
+    if current is None or "'counselling'" in current["sql"]:
+        return
+    # SQLite cannot alter a CHECK constraint in place. Keep the original table
+    # name for inbound foreign keys and validate every reference before commit.
+    definition = schema.split("CREATE TABLE IF NOT EXISTS visits (", 1)[1].split("\n);", 1)[0]
+    conn.execute("PRAGMA foreign_keys=OFF")
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        current = conn.execute("SELECT sql FROM sqlite_master WHERE name='visits'").fetchone()
+        if "'counselling'" in current["sql"]:
+            conn.commit()
+            return
+        sequence = conn.execute("SELECT seq FROM sqlite_sequence WHERE name='visits'").fetchone()
+        conn.execute("CREATE TABLE visits_migration (" + definition + "\n)")
+        columns = [row["name"] for row in conn.execute("PRAGMA table_info(visits)")]
+        column_sql = ", ".join('"' + column.replace('"', '""') + '"' for column in columns)
+        conn.execute(f"INSERT INTO visits_migration ({column_sql}) SELECT {column_sql} FROM visits")
+        conn.execute("DROP TABLE visits")
+        conn.execute("ALTER TABLE visits_migration RENAME TO visits")
+        if sequence:
+            if not conn.execute("UPDATE sqlite_sequence SET seq=max(seq,?) WHERE name='visits'", (sequence[0],)).rowcount:
+                conn.execute("INSERT INTO sqlite_sequence(name,seq) VALUES ('visits',?)", (sequence[0],))
+        if conn.execute("PRAGMA foreign_key_check").fetchone():
+            raise RuntimeError("Visit migration failed foreign-key verification")
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    finally:
+        conn.execute("PRAGMA foreign_keys=ON")

@@ -42,7 +42,9 @@ def test_unique_registered_alias_resolves_without_health_context(people):
 
     draft, = extract("I visited Lakshmi.", "ta", people[:1], date.fromisoformat(TODAY), explicit_identity=True).drafts
     assert draft.beneficiary_id == 1
-    assert draft.category is None
+    assert draft.category == "pregnant"
+    assert draft.field_provenance["category"] == "register"
+    assert "category" not in draft.field_evidence
 
 
 def test_complete_speech_hints_are_independent_of_private_register():
