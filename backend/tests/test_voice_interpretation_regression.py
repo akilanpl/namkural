@@ -86,3 +86,20 @@ def test_combined_confirmed_visit_creates_one_link_even_on_replay(client, visit_
     assert client.post("/api/visits", json=payload).json()["duplicate"]
     links = [row for row in client.get("/api/followups").json() if row["visit_id"] == saved.json()["visit"]["id"]]
     assert len(links) == 1
+
+
+def test_dated_reminder_sentence_does_not_replace_visit_date(client):
+    result = interpret(client, "Innikki Lakshmi veetukku ponen. Avanga ezhu maasam pregnant. Follow-up completed. Next PHC visit tomorrow. Next Tuesday-ku reminder set pannunga.")
+    draft, = result["drafts"]
+    assert draft["next_visit_date"] == "2026-12-03"
+    reminder, = result["care_queue"]
+    assert reminder["action"]["kind"] == "followup_create"
+    assert reminder["action"]["due"] == "2026-12-08"
+
+
+def test_visit_intake_without_extractable_facts_still_has_a_form_draft(client):
+    result = interpret(client, "Household visit.")
+    assert result["intent"] == "record_visit"
+    draft, = result["drafts"]
+    assert draft["source_text"] == "Household visit."
+    assert draft["missing"] == ["beneficiary", "category", "activity"]

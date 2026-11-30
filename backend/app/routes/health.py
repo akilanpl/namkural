@@ -20,5 +20,6 @@ def health(request: Request):
         "keys": {"sarvam": bool(config.sarvam_key), "groq": bool(config.groq_key)},
         "now": now.isoformat(),
         "providers": {"stt": voice, "llm": "groq" if config.groq_enabled else "rules", "tts": voice},
+        "sarvam_health": request.app.state.sarvam_health.snapshot(bool(config.sarvam_key)),
         "limits": {"daily_cap": config.cap, "used_today": request.app.state.cloud_limits.used_today(now)},
     }

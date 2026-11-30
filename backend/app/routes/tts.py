@@ -1,3 +1,4 @@
+from ..providers.sarvam_health import observe
 import httpx
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
@@ -5,7 +6,7 @@ from starlette.concurrency import run_in_threadpool
 
 from ..config import CloudConfig
 from ..models import Language
-from ..providers.limits import CloudError, outbound_client, reserve
+from ..providers.limits import CloudError, outbound_client
 from ..providers.sarvam_tts import synthesize
 
 router = APIRouter()
@@ -26,7 +27,6 @@ async def tts(payload: TtsRequest, request: Request, client: httpx.AsyncClient =
     audio = await run_in_threadpool(cache.read, path)
     if audio is not None:
         return Response(audio, media_type="audio/wav", headers={"X-Cache": "hit"})
-    reserve(request, config)
-    audio = await synthesize(client, config, payload.text, payload.language)
+    audio = await observe(request, config, "tts", lambda: synthesize(client, config, payload.text, payload.language))
     await run_in_threadpool(cache.write, path, audio)
     return Response(audio, media_type="audio/wav", headers={"X-Cache": "miss"})

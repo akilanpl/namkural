@@ -76,7 +76,7 @@ export function sarvamStt(complete = false): SttProvider {
         form.append('language', lang)
         try {
           const response = await fetch(complete ? '/api/stt?complete=true' : '/api/stt', {
-            method: 'POST', body: form, signal: AbortSignal.any([cancel.signal, AbortSignal.timeout(complete ? 125_000 : 20_000)]),
+            method: 'POST', body: form, signal: AbortSignal.any([cancel.signal, AbortSignal.timeout(complete ? 125_000 : 40_000)]),
           })
           const data = await response.json()
           if (!response.ok || typeof data.transcript !== 'string') return failure(data.error?.code)

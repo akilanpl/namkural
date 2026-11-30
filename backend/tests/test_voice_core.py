@@ -161,7 +161,7 @@ def test_registered_profile_is_not_reported_as_current_state(client):
 
 
 @pytest.mark.parametrize("response,expected", [
-    (httpx.Response(403), 502), (httpx.Response(429), 429),
+    (httpx.Response(403), 403), (httpx.Response(429), 429),
     (httpx.Response(503), 502), (httpx.Response(200, json={"transcript": 42}), 502),
     (httpx.Response(200, text="malformed"), 502), (None, 504),
 ])

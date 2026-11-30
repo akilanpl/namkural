@@ -52,6 +52,7 @@ export interface Interpretation {
 
 export interface Health {
   status: 'ok'
+  sarvam_health?: Record<'stt' | 'tts', { configured: boolean; ready: boolean | null; last_success?: string | null; failure?: string | null; http_status?: number | null; retryable?: boolean }>
   app: 'namkural'
   version: string
   db: 'ok'

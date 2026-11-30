@@ -2,7 +2,7 @@ import { careApi } from '../api/care'
 import type { CareDraft } from '../api/care'
 import { careStrings, careSummary } from '../i18n/care'
 import { api, ApiError } from '../api/client'
-import type { FollowupItem, Health, Lang } from '../api/types'
+import type { SaveResult, FollowupItem, Health, Lang } from '../api/types'
 import { beep, primeBeep } from '../voice/beep'
 import { browserStt } from '../voice/browserStt'
 import { browserTts } from '../voice/browserTts'
@@ -33,8 +33,9 @@ export interface Snapshot {
   engine: 'rules' | 'rules+groq' | null
   groqFallback: boolean
   care: CareDraft | null
+  voiceFallback?: boolean
   careBusy: boolean
-  careResult: 'saved' | 'error' | 'insufficient' | null
+  careResult: 'saved' | 'alreadyLinked' | 'error' | 'insufficient' | null
 }
 
 export function canChangeVoiceEngine(snapshot: Snapshot): boolean {
@@ -60,30 +61,34 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
   try {
     if (localStorage.getItem('namkural.engine') === 'builtin') preference = 'builtin'
   } catch { /* Optional persistence. */ }
-  let cloudFailures = 0
-  let lastFailure: string | undefined
   const remoteStt = sarvamStt(completeTurns)
-  const remoteTts = sarvamTts(tts, recordCloudFailure)
+  const remoteTts = sarvamTts(tts, code => reportVoiceFailure('tts', code), () => {
+    update({ voiceFallback: false })
+    refreshVoiceHealth()
+  })
   let activeStt = stt
   let microphoneStarted = false
 
   function select(health: Health | null) {
-    return chooseProviders({ health, preference, cloudFailures, lastFailure })
+    return chooseProviders({ health, preference, cloudFailures: 0 })
   }
 
-  function recordCloudFailure(code?: string) {
-    cloudFailures += 1
-    lastFailure = code
-    update({ providers: select(snapshot.health) })
-    dispatch({ type: 'NOTICE', notice: isCloudLimit(code) ? 'cloudLimit' : 'cloudFallback' })
+  let healthCheck = 0
+  function refreshVoiceHealth() {
+    const check = ++healthCheck
+    void api.health().then(health => {
+      if (check === healthCheck) update({ health, providers: select(health) })
+    }).catch(() => {})
   }
 
-  function recordCloudSuccess() {
-    if (cloudFailures === 1) {
-      cloudFailures = 0
-      lastFailure = undefined
-      update({ providers: select(snapshot.health) })
-    }
+  function reportVoiceFailure(kind: 'stt' | 'tts', code?: string) {
+    const notice = code === 'authentication' ? 'cloudAuthentication'
+      : code === 'request_rejected' || code === 'invalid_upload' ? 'cloudInput'
+      : isCloudLimit(code) ? 'cloudRateLimited'
+      : kind === 'tts' ? 'cloudFallback' : 'transcriptionFailed'
+    if (kind === 'tts') update({ voiceFallback: true })
+    if (code) refreshVoiceHealth()
+    dispatch({ type: 'NOTICE', notice })
   }
   let snapshot: Snapshot = { state: { ...initialState(loadLang()), manualTurns: completeTurns }, health: null, followups: null,
     listening: false, processingAudio: false, speaking: false, extracting: false, recording: null, silenceMs: AUTO_STOP_SILENCE_MS, level: null, line: null, preference, providers: select(null), engine: null, groqFallback: false, care: null, careBusy: false, careResult: null }
@@ -118,6 +123,10 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
     if (completeTurns && (snapshot.listening || snapshot.processingAudio || snapshot.speaking || snapshot.extracting) &&
         ['DEMO_UTTERANCE', 'CORRECT_TRANSCRIPT', 'TAP_YES', 'TAP_NO', 'TAP_CHOICE', 'MIC_TAP'].includes(event.type)) return
     const before = snapshot.state
+    if (event.type === 'DISCARD_VISIT' && before.phase !== 'saving') {
+      pendingCare = []
+      linkedVisitFollowups = []
+    }
     if ((event.type === 'MIC_TAP' || event.type === 'DEMO_UTTERANCE') && !before.asking &&
         (before.phase === 'idle' || before.phase === 'saved' || before.phase === 'error')) {
       update({ engine: null, groqFallback: false })
@@ -142,6 +151,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
   }
 
   let pendingCare: CareDraft[] = []
+  let linkedVisitFollowups: NonNullable<SaveResult['followup']>[] = []
 
   function advanceCare() {
     const next = pendingCare.shift()
@@ -173,8 +183,12 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
       if (draft.field) {
         showCare(await careApi.resolve(draft, answer))
       } else if (answer.approved || yes.test(text)) {
-        await careApi.save(draft.action)
-        update({ care: null, careResult: 'saved' })
+        const action = draft.action
+        const alreadyLinked = action.kind === 'followup_create' && linkedVisitFollowups.some(row =>
+          row.beneficiary_id === action.beneficiary_id && row.due_date === action.due &&
+          (!action.place || row.place === action.place))
+        if (!alreadyLinked) await careApi.save(action)
+        update({ care: null, careResult: alreadyLinked ? 'alreadyLinked' : 'saved' })
         refreshFollowups()
         advanceCare()
       } else {
@@ -207,7 +221,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
         const provider = remote ? remoteStt : stt
         if (!provider.isSupported()) {
           if (!remote || completeTurns) return dispatch({ type: 'STT_ERROR', code: 'unsupported' })
-          recordCloudFailure()
+          reportVoiceFailure("stt")
           return run(effect, true)
         }
         activeStt = provider
@@ -226,8 +240,8 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
             onInterim: text => { if (current === audioTurn && !completeTurns) dispatch({ type: 'INTERIM', text }) },
             onFinal: final => {
               if (current !== audioTurn) return
-              if (remote) recordCloudSuccess()
               terminal({ type: 'TRANSCRIPT_FINAL', ...final })
+              if (remote) refreshVoiceHealth()
             },
             onSilence: () => terminal(completeTurns ? { type: 'STT_ERROR', code: 'silent' } : { type: 'SILENCE' }),
             onProcessing: () => {
@@ -239,9 +253,12 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
             onError: (code, detail) => {
               if (current !== audioTurn) return
               if (!completeTurns && remote && code === 'cloud') {
-                recordCloudFailure(detail)
+                reportVoiceFailure("stt", detail)
                 run(effect, true)
-              } else terminal({ type: 'STT_ERROR', code })
+              } else {
+                terminal({ type: 'STT_ERROR', code })
+                if (remote && code === 'cloud') reportVoiceFailure('stt', detail)
+              }
             },
             onLevel: level => { if (current === audioTurn) update({ level }) },
           })
@@ -253,7 +270,6 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
         const lang = snapshot.state.lang
         const remote = snapshot.providers.tts === 'sarvam'
         const provider = remote ? remoteTts : tts
-        const failuresBefore = cloudFailures
         const current = audioTurn
         const lines = lang === 'ta' && completeTurns
           ? effect.lines.map(line => line.replaceAll('PHC', 'பி.எச்.சி.').replaceAll('follow-up', 'தொடர் வருகை'))
@@ -264,7 +280,6 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
           onDone: () => {
             if (current !== audioTurn) return
             update({ line: null, speaking: false })
-            if (remote && failuresBefore === cloudFailures) recordCloudSuccess()
             if (!provider.hasVoice(lang) && !snapshot.state.notice) dispatch({ type: 'NOTICE', notice: 'noVoice' })
             if (snapshot.state.phase === 'saved' && !snapshot.care) advanceCare()
             if (microphoneStarted && !completeTurns) gap = setTimeout(() => dispatch({ type: 'TTS_DONE' }), 300)
@@ -291,7 +306,10 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
           if (request === interpretation && !extraction?.signal.aborted) {
             extraction = undefined
             update({ extracting: false })
-            if (!effect.context && completeTurns && (!corrected || response.care_queue)) pendingCare = response.care_queue?.slice() ?? []
+            if (!effect.context && completeTurns && (!corrected || response.care_queue)) {
+              pendingCare = response.care_queue?.slice() ?? []
+              linkedVisitFollowups = []
+            }
             if (response.care && completeTurns) {
               dispatch({ type: 'CANCEL_AUDIO' })
               showCare(pendingCare.shift() ?? response.care)
@@ -312,6 +330,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
       }
       case 'save':
         void api.save(effect.payload).then(response => {
+          if (response.followup && pendingCare.length) linkedVisitFollowups.push(response.followup)
           dispatch({ type: 'SAVED', response })
           refreshFollowups()
         }).catch(error => dispatch({

@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from ..config import LOCALES, CloudConfig
-from .limits import CloudError, post, require_success
+from .limits import CloudError, post, require_success, sarvam_post
 
 URL = "https://api.sarvam.ai/speech-to-text"
 DOMAIN_TERMS = ("ANC", "PHC", "ASHA", "CHC", "TT injection", "iron tablet", "BCG", "OPV", "follow-up",
@@ -21,12 +21,11 @@ def keyterms(language: str, *, complete: bool) -> list[str]:
 
 
 async def transcribe(client, config: CloudConfig, audio: tuple, language: str, terms: list[str]):
-    response = await post(
+    response = await sarvam_post(
         client, URL, config.stt_timeout, headers={"api-subscription-key": config.sarvam_key},
         files={"file": audio}, data={"model": config.stt_model, "mode": "codemix",
         "language_code": LOCALES[language], "keyterms": json.dumps(terms, ensure_ascii=False)},
     )
-    require_success(response)
     return transcript_result(response)
 
 

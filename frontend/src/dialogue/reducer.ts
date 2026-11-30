@@ -183,7 +183,21 @@ export function reduce(state: State, event: Event): Transition {
             ? startDraft({ ...next, queue: response.drafts, total: response.drafts.length, position: 1,
               failures: 0, chips: false, idempotencyKey: null }) : failed(next)
         case 'answer': {
-          const merged = response.drafts[0]
+          const merged = response.drafts[0] && { ...response.drafts[0] }
+          const prior = state.queue[0]
+          if (merged && prior) {
+            const retained = Object.keys(prior.field_provenance ?? {}).filter(key =>
+              prior.field_provenance?.[key] === 'user_corrected' && key !== state.asking)
+            for (const key of retained) {
+              if (key === 'beneficiary' && state.asking !== 'beneficiary') {
+                Object.assign(merged, { beneficiary_id: prior.beneficiary_id, beneficiary_name: prior.beneficiary_name,
+                  ambiguous: { ...merged.ambiguous, beneficiary: prior.ambiguous.beneficiary } })
+              } else if (key !== 'beneficiary_id' && key in prior && key in merged) {
+                Object.assign(merged, { [key]: prior[key as keyof Draft] })
+              }
+              merged.field_provenance = { ...merged.field_provenance, [key]: 'user_corrected' }
+            }
+          }
           const updated = merged && state.queue[0] ? replaceDraft(next, merged) : next
           if (!response.answered) {
             if (state.manualTurns && state.asking === 'beneficiary' &&
@@ -262,6 +276,32 @@ export function reduce(state: State, event: Event): Transition {
       return result({ ...state, phase: 'confirming', notice: 'saveFailed', afterSpeak: 'none' })
     }
     case 'SET_LANG': return ['idle', 'saved'].includes(state.phase) ? result({ ...state, lang: event.lang }) : result(state)
+    case 'DISCARD_VISIT':
+      if (state.phase === 'saving' || !state.queue.length) return result(state)
+      return result({ ...initialState(state.lang), manualTurns: state.manualTurns, beneficiaries: state.beneficiaries,
+        results: state.results, serverToday: state.serverToday }, { type: 'stopAudio' })
+    case 'EDIT_VISIT': {
+      const draft = state.queue[0]
+      if (!draft || !['confirming', 'clarifying', 'correcting'].includes(state.phase)) return result(state)
+      const changes = event.changes
+      const person = state.beneficiaries.find(p => p.id === changes.beneficiary_id)
+      if (changes.beneficiary_id != null && !person) return result(state)
+      const edited = { ...draft, ...changes, field_provenance: { ...draft.field_provenance },
+        field_conflicts: draft.field_conflicts?.filter(field => !(field in changes) &&
+          !(field === 'beneficiary' && 'beneficiary_id' in changes)) }
+      edited.field_evidence = { ...draft.field_evidence }
+      for (const field of Object.keys(changes)) {
+        edited.field_provenance[field] = 'user_corrected'
+        delete edited.field_evidence[field]
+      }
+      if ('beneficiary_id' in changes) {
+        edited.beneficiary_name = person?.name ?? null
+        edited.ambiguous = {}
+        edited.field_provenance.beneficiary = 'user_corrected'
+        delete edited.field_evidence.beneficiary
+      }
+      return proceed({ ...replaceDraft(state, edited), confirmationToken: null })
+    }
     case 'CORRECT_TRANSCRIPT': {
       const original = state.originalTranscript ?? state.queue[0]?.source_text ?? state.heard
       if (!original || !event.text.trim() || !['idle', 'listening', 'clarifying', 'confirming', 'correcting'].includes(state.phase)) return result(state)

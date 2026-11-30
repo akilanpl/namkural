@@ -1,6 +1,6 @@
 import type { TtsProvider } from './types'
 
-export function sarvamTts(browser: TtsProvider, onFailure: (code?: string) => void): TtsProvider {
+export function sarvamTts(browser: TtsProvider, onFailure: (code?: string) => void, onSuccess?: () => void): TtsProvider {
   let abort: AbortController | undefined
   let audio: HTMLAudioElement | undefined
   let url: string | undefined
@@ -33,7 +33,7 @@ export function sarvamTts(browser: TtsProvider, onFailure: (code?: string) => vo
           const response = await fetch('/api/tts', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text, language: lang }),
-            signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
+            signal: AbortSignal.any([signal, AbortSignal.timeout(40_000)]),
           })
           if (response.ok) return { blob: await response.blob() }
           return { code: (await response.json()).error?.code }
@@ -75,6 +75,7 @@ export function sarvamTts(browser: TtsProvider, onFailure: (code?: string) => vo
             if (signal.aborted) return
             release()
           }
+          if (played) onSuccess?.()
           if (!played) {
             onFailure(result?.code)
             await new Promise<void>(resolve => {

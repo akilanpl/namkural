@@ -33,7 +33,7 @@ export function BeneficiaryPicker({ people, candidates = [], lang, onPick, disab
       onChange={event => setSelected(event.target.value)}>
       <option value="">—</option>
       {options.map(person => <option key={person.id} value={person.id}>
-        {[displayName(person, lang), person.husband_name, person.village].filter(Boolean).join(' · ')}
+        {[displayName(person, lang), person.husband_name, person.village, t[person.category]].filter(Boolean).join(' · ')}
       </option>)}
     </select></label>
     {options.length > 0 && <button type="button" className="action-secondary" disabled={disabled || !options.some(p => String(p.id) === selected)}

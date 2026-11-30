@@ -16,6 +16,7 @@ from .confirmation import ConfirmationError, Confirmations
 from .db import connect, migrate_followups
 from .providers.limits import CloudError, CloudLimits, error_response
 from .providers.tts_cache import TtsCache
+from .providers.sarvam_health import SarvamHealth
 from .routes import care, beneficiaries, followups, health, interpret, stt, tts, visits, workspace_summary
 from .seed import seed
 
@@ -50,6 +51,7 @@ def create_app(data_dir: str | Path | None = None, seed_today: date | None = Non
     application = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     application.state.db_path = db_path
     application.state.cloud_limits = CloudLimits()
+    application.state.sarvam_health = SarvamHealth()
     application.state.confirmations = Confirmations()
     application.state.tts_cache = TtsCache(directory / "tts_cache")
 

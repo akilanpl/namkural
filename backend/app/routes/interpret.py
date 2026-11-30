@@ -8,7 +8,7 @@ from ..config import IST, CloudConfig, request_clock
 from ..confirmation import fingerprint
 from ..db import list_beneficiaries, request_connection
 from ..dialogue import interpret_turn
-from ..models import DialogueContext, InterpretRequest
+from ..models import DialogueContext, InterpretRequest, VisitDraft
 from .visits import resolve_visit, validate
 from .care import voice_action
 from ..numbers import normalize
@@ -59,7 +59,13 @@ async def interpret(payload: InterpretRequest, request: Request, response: Respo
     clock = datetime.now(IST)
     today, _ = request_clock(clock, payload.today)
     transcript = payload.transcript
-    segments = re.split(r"(?:;|[.!]\s+)(?:\s*also\b\s*|\s*தனியாக\s*)", transcript, flags=re.IGNORECASE) if payload.care_actions and payload.context is None else [transcript]
+    segments = [transcript]
+    if payload.care_actions and payload.context is None:
+        segments = re.split(
+            r"(?:;|[.!]\s+)(?:\s*also\b\s*|\s*தனியாக\s*)"
+            r"|(?<=[.!])\s+(?=(?:next\s+\w+|tomorrow|நாளை)[^.!?;]*\b(?:remind|reminder|schedule)\b)",
+            transcript, flags=re.IGNORECASE,
+        )
     with request_connection(request) as conn:
         people = list_beneficiaries(conn)
         primary = segments[0]
@@ -95,6 +101,15 @@ async def interpret(payload: InterpretRequest, request: Request, response: Respo
         return {"intent": "care_action", "care": care[0], "care_queue": care, "drafts": [], "warnings": [],
                 "engine": "rules", "today": today, "command": None, "correction_field": None,
                 "answered": False, "llm": meta(fallback_reason="skipped")}
+    if payload.context is None and payload.explicit_identity and result.intent == "unknown" and re.search(
+        r"\b(?:household|visit(?:ed)?|beneficiary|symptoms?|services?)\b|வருகை|பயனாளி|வீட்டுக்கு|मुलाक़ात|लाभार्थी",
+        normalize(primary),
+    ):
+        result.drafts = [VisitDraft(visit_date=today, source_text=primary, beneficiary_id=None, beneficiary_name=None,
+            category=None, activity=None, gestation_or_age_months=None, services_given=[], danger_signs=[],
+            next_visit_date=None, next_visit_place=None,
+            field_confidence={}, missing=["beneficiary", "category", "activity"], ambiguous={})]
+        result.intent = "record_visit"
     if payload.context is None and payload.transcript_corrected:
         for draft in result.drafts:
             draft.field_provenance = dict.fromkeys(draft.field_provenance, "user_corrected")
@@ -117,6 +132,8 @@ async def interpret(payload: InterpretRequest, request: Request, response: Respo
                 engine = "rules+groq"
             else:
                 llm["fallback_reason"] = "no_grounded_enrichment"
+    if care and len(result.drafts) == 1:
+        result.drafts[0].source_text = transcript
     result_body = {**result.model_dump(), "engine": engine, "today": today, "llm": llm}
     if care:
         result_body["care_queue"] = care

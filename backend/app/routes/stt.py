@@ -1,3 +1,4 @@
+from ..providers.sarvam_health import observe
 import logging
 from typing import get_args
 
@@ -9,7 +10,7 @@ from python_multipart.multipart import parse_options_header
 
 from ..config import CloudConfig
 from ..models import Language
-from ..providers.limits import CloudError, outbound_client, reserve
+from ..providers.limits import CloudError, outbound_client
 from ..providers.recorded_audio import webm_duration_ms
 from ..providers.sarvam_stt import keyterms, transcribe, transcribe_batch
 
@@ -110,9 +111,9 @@ async def stt(request: Request, complete: bool = False, client: httpx.AsyncClien
         if duration > 121_000:
             raise CloudError("audio_too_long", 422)
     terms = keyterms(language, complete=complete)
-    reserve(request, config)
     method = transcribe_batch if duration is not None and duration > 30_000 else transcribe
-    result = await method(client, config, audio, language, terms)
+    result = await observe(request, config, "stt", lambda: method(client, config, audio, language, terms),
+                           retry=method is transcribe)
     if complete:
         result["duration_ms"] = round(duration)
         result["transport"] = "batch" if method is transcribe_batch else "rest"

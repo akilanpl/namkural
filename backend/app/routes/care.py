@@ -381,7 +381,7 @@ def voice_action(conn, transcript, today, people):
     text = normalize(transcript)
     # A described household visit keeps its original visit workflow.
     visit = re.search(r"\b(?:visited|veetukku|veetuku|household visit)\b|வீட்டுக்குப்|வீட்டுக்கு", text)
-    followup = re.search(r"\bfollow[ -]?up\b|தொடர் வருகை|ஃபாலோ", text)
+    followup = re.search(r"\bfollow[ -]?up\b|தொடர் வருகை|ஃபாலோ|फ़ॉलो[ -]?अप|फॉलो[ -]?अप", text)
     negated = re.search(r"\b(?:not|never|didn't|did not|illa|illai)\b|இல்லை|வில்லை", text)
     stock_context = re.search(r"\b(?:stock|kit|packets?|boxes?|units?|phc)\b|கையிருப்பு|பாக்கெட்", text)
     kind = None
@@ -398,13 +398,13 @@ def voice_action(conn, transcript, today, people):
     place = place_from(text)
     clinician = None
     if kind is None and not visit:
-        if not negated and re.search(r"\b(?:reschedule|change|move)\b|தேதியை மாற்று", text) and (followup or place):
+        if not negated and re.search(r"\b(?:reschedule|change|move)\b|தேதியை மாற்று|तारीख बदल", text) and (followup or place):
             kind = "followup_reschedule"
-        elif not negated and followup and re.search(r"\b(?:cancel|cancelled)\b|ரத்து", text):
+        elif not negated and followup and re.search(r"\b(?:cancel|cancelled)\b|ரத்து|रद्द", text):
             kind = "followup_cancel"
-        elif not negated and re.search(r"\b(?:remind|reminder|schedule)\b|நினைவூட்டு", text):
+        elif not negated and re.search(r"\b(?:remind|reminder|schedule)\b|நினைவூட்டு|याद दिला|रिमाइंडर", text):
             kind = "followup_create"
-        elif not negated and followup and re.search(r"\b(?:completed|done|mudichitten|mudichen)\b|முடித்தேன்|முடிச்சிட்டேன்", text):
+        elif not negated and followup and re.search(r"\b(?:completed|done|finished|mudichitten|mudichen)\b|முடித்தேன்|முடிச்சிட்டேன்|पूरा (?:किया|हुआ)", text):
             kind = "followup_complete"
         elif place and (re.search(r"\b(?:did not attend|did not go)\b", text) or (not negated and re.search(r"\b(?:poittanga|went|attended)\b|சென்றார்|போயிட்டாங்க", text))):
             kind = "referral_status"

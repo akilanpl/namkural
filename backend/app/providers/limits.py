@@ -11,13 +11,17 @@ from ..config import IST, CloudConfig
 
 
 class CloudError(Exception):
-    def __init__(self, code: str, status: int):
+    def __init__(self, code: str, status: int, *, upstream_status=None, retryable=False, retry_after=None):
         self.code = code
         self.status = status
+        self.upstream_status = upstream_status
+        self.retryable = retryable
+        self.retry_after = retry_after
 
 
 def error_response(error: CloudError):
-    return JSONResponse({"error": {"code": error.code}}, status_code=error.status)
+    return JSONResponse({"error": {"code": error.code}}, status_code=error.status,
+                        headers={"Retry-After": error.retry_after} if error.retry_after else None)
 
 
 async def outbound_client(request: Request) -> httpx.AsyncClient:
@@ -77,3 +81,22 @@ def require_success(response: httpx.Response):
         raise CloudError("rate_limited", 429)
     if not response.is_success:
         raise CloudError("upstream_error", 502)
+
+async def sarvam_post(client, url, timeout, **kwargs):
+    try:
+        response = await post(client, url, timeout, **kwargs)
+    except CloudError as error:
+        error.retryable = True
+        raise
+    status = response.status_code
+    if status in (401, 403):
+        raise CloudError("authentication", status, upstream_status=status)
+    if status == 429:
+        guidance = response.headers.get("Retry-After", "")
+        raise CloudError("rate_limited", 429, upstream_status=status, retryable=True,
+                         retry_after=guidance if guidance.isascii() and guidance.isdigit() else None)
+    if 400 <= status < 500:
+        raise CloudError("request_rejected", 422, upstream_status=status)
+    if not response.is_success:
+        raise CloudError("upstream_error", 502, upstream_status=status, retryable=status >= 500)
+    return response

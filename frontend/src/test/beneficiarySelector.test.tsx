@@ -56,3 +56,26 @@ it('shows selected identity as existing register information', () => {
   const html = renderToStaticMarkup(<BeneficiaryDetails person={{ ...people[0], village: 'Demo Village' }} lang="en" />)
   for (const text of ['Existing register information', 'Lakshmi', 'Murugan', 'Demo Village']) expect(html).toContain(text)
 })
+
+it('keeps a manual duration edit through a later date answer and binds it to confirmation', () => {
+  const chosen = reduce(state, { type: 'EDIT_VISIT', changes: { beneficiary_id: 1, gestation_or_age_months: 8 } }).state
+  expect(chosen.asking).toBe('next_visit_date')
+  const transition = reduce(chosen, { type: 'INTERPRETED', response: {
+    intent: 'answer', engine: 'rules', today: '2026-11-29', warnings: [], command: null,
+    correction_field: null, answered: true, drafts: [{ ...chosen.queue[0], gestation_or_age_months: 7, next_visit_date: '2026-11-30' }],
+  } })
+  expect(transition.state.queue[0]).toMatchObject({
+    beneficiary_id: 1, gestation_or_age_months: 8, next_visit_date: '2026-11-30', source_text: draft.source_text,
+  })
+  expect(transition.state.phase).toBe('confirming')
+  const confirm = reduce({ ...transition.state, idempotencyKey: 'fixture-key' }, { type: 'TAP_YES' })
+  expect(confirm.effects).toContainEqual(expect.objectContaining({ type: 'interpret',
+    context: expect.objectContaining({ final_visit: expect.objectContaining({ gestation_or_age_months: 8 }) }),
+  }))
+})
+
+it('discarding a visit clears its confirmation without a write effect', () => {
+  const result = reduce({ ...state, confirmationToken: 'test-token' }, { type: 'DISCARD_VISIT' })
+  expect(result.state).toMatchObject({ phase: 'idle', queue: [], confirmationToken: null })
+  expect(result.effects).toEqual([{ type: 'stopAudio' }])
+})

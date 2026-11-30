@@ -2,7 +2,7 @@ import base64
 import binascii
 
 from ..config import LOCALES, CloudConfig
-from .limits import CloudError, post, require_success
+from .limits import CloudError, sarvam_post
 
 URL = "https://api.sarvam.ai/text-to-speech"
 
@@ -13,9 +13,8 @@ async def synthesize(client, config: CloudConfig, text: str, language: str) -> b
                "enable_preprocessing": True, "output_audio_codec": "wav"}
     if config.tts_model != "bulbul:v4-flash" or config.speaker:
         payload["speaker"] = config.speaker
-    response = await post(client, URL, config.tts_timeout,
+    response = await sarvam_post(client, URL, config.tts_timeout,
                           headers={"api-subscription-key": config.sarvam_key}, json=payload)
-    require_success(response)
     try:
         audio = base64.b64decode(response.json()["audios"][0], validate=True)
         if audio[:4] == b"RIFF" and audio[8:12] == b"WAVE":

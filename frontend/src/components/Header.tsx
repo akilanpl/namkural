@@ -16,9 +16,12 @@ export function Header({ snapshot, onLang, onPreference, onSilence, onProfile }:
   const t = strings[state.lang]
   const voiceChoice = preference
   const cloudStt = preference === 'cloud' && health?.keys.sarvam
+  const lastStt = health?.sarvam_health?.stt
+  const status = lastStt?.failure === 'authentication' ? t.cloudAuthentication
+    : lastStt?.failure === 'rate_limited' ? t.cloudRateLimited : t.transcriptionFailed
   const badge = snapshot.processingAudio ? t.transcribing
     : snapshot.listening ? (snapshot.recording || preference === "builtin" ? t.recording : t.openingMic)
-    : cloudStt ? t.voiceReady : preference === 'builtin' ? t.builtInMode : health ? t.voiceOffline : null
+    : cloudStt ? lastStt?.ready === false ? status : t.voiceReady : preference === 'builtin' ? t.builtInMode : health ? t.voiceOffline : null
   const enabled = (state.phase === 'idle' || state.phase === 'saved') && !snapshot.speaking
   return <header className="app-header">
     <div className="flex items-center justify-between gap-2">
@@ -64,7 +67,7 @@ export function Header({ snapshot, onLang, onPreference, onSilence, onProfile }:
       <div className="mt-2 space-y-1 text-slate-700">
         <p>{format(t.speechStatus, { engine: cloudStt ? t.saaras : preference === 'builtin' ? t.builtinEngine : t.notConfigured })}</p>
         <p>{format(t.understandingStatus, { engine: providers.llmLabel === 'groq' ? t.groqRules : t.builtinRules })}</p>
-        <p>{format(t.repliesStatus, { engine: providers.tts === 'sarvam' ? t.sarvam : t.builtinEngine })}</p>
+        <p>{format(t.repliesStatus, { engine: providers.tts === 'sarvam' && !snapshot.voiceFallback ? t.sarvam : t.builtinEngine })}</p>
       </div>
     </section>}
   </header>

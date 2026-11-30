@@ -4,6 +4,7 @@ import { dateText } from './format'
 import { placeLabels } from './strings'
 
 const en = {
+  alreadyLinked: "This visit already created that follow-up.",
   title: "Today's work", due_today: 'Due today', upcoming: 'Upcoming', overdue: 'Overdue',
   done: 'Completed', cancelled: 'Cancelled', kitTitle: 'Medicine kit',
   maternal: 'Maternal care', child: 'Newborn and child', immunisation: 'Immunisation / VHND',
@@ -26,6 +27,7 @@ const en = {
   history: 'Movement history', choose: 'Select', loading: 'Loading…',
 }
 const ta: typeof en = {
+  alreadyLinked: "இந்த வருகைக்கு அந்தத் தொடர் வருகை ஏற்கெனவே உருவாக்கப்பட்டது.",
   title: 'இன்றைய பணிகள்', due_today: 'இன்று', upcoming: 'வரவிருப்பவை', overdue: 'காலம் கடந்தவை',
   done: 'முடிந்தவை', cancelled: 'ரத்து செய்யப்பட்டது', kitTitle: 'மருந்துப் பெட்டி',
   maternal: 'தாய்மை பராமரிப்பு', child: 'பச்சிளம் குழந்தை பராமரிப்பு', immunisation: 'தடுப்பூசி / VHND',
