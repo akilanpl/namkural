@@ -36,7 +36,7 @@ def alternatives(words) -> str:
 
 QUANTITY = re.compile(
     BOUNDARY_LEFT + rf"(?P<number>[0-9]+|{alternatives(WORDS)})(?:st|nd|rd|th|வது)?"
-    rf"[ -]?(?P<unit>{alternatives(UNIT_KIND)})(?P<locative>ல)?" + BOUNDARY_RIGHT
+    rf"[ -]?(?P<unit>{alternatives(UNIT_KIND)})(?P<locative>-?ல)?" + BOUNDARY_RIGHT
 )
 
 

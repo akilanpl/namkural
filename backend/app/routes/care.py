@@ -404,7 +404,7 @@ def voice_action(conn, transcript, today, people):
             kind = "followup_cancel"
         elif not negated and re.search(r"\b(?:remind|reminder|schedule)\b|நினைவூட்டு|याद दिला|रिमाइंडर", text):
             kind = "followup_create"
-        elif not negated and followup and re.search(r"\b(?:completed|done|finished|mudichitten|mudichen)\b|முடித்தேன்|முடிச்சிட்டேன்|पूरा (?:किया|हुआ)", text):
+        elif not negated and followup and re.search(r"\b(?:completed|done|finished|mudichitten|mudichen)\b|\bcomplete\s+(?:aayiduchu|aiduchu|ஆகிடுச்சு|ஆயிடுச்சு)(?=[\s.!?,;]|$)|முடித்தேன்|முடிச்சிட்டேன்|पूरा (?:किया|हुआ)", text):
             kind = "followup_complete"
         elif place and (re.search(r"\b(?:did not attend|did not go)\b", text) or (not negated and re.search(r"\b(?:poittanga|went|attended)\b|சென்றார்|போயிட்டாங்க", text))):
             kind = "referral_status"

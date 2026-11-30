@@ -85,7 +85,17 @@ def spoken_mention(text: str, people: list, found: list) -> str | None:
     if match and normalize(match[1]) not in {"her", "him", "their", "the", "a", "today", "yesterday"}:
         return match[1]
     match = re.search(r"([\u0b80-\u0bff]+?)(?:வோட|யோட|வுடன்|யுடன்|வுடைய|யுடைய|ஓட)\s+(?:வீட்ட[ுி][^\s]*|home\s+visit)", text, re.I)
-    return match[1] if match else None
+    if match:
+        return match[1]
+    for pattern in (
+        r"\b([a-z][a-z]+)(?:-?(?:வோட|யோட|வுடன்|யுடன்|வுடைய|யுடைய))?\s+வீட்ட[ுி][^\s]*",
+        r"\b([a-z][a-z]+)-(?:க்கு|வுக்கு|யுக்கு)\s+(?=[0-9]|pregnan)",
+        r"\b([a-z][a-z]+)(?:-|\s+)ke\s+ghar\s+visit\b",
+    ):
+        hit = re.search(pattern, text, re.I)
+        if hit and hit[1].casefold() not in {"her", "his", "their", "my", "the", "today", "visited", "innaiku"}:
+            return hit[1]
+    return None
 
 
 def mentions(text: str, beneficiaries: list, *, prefer_full_alias: bool = False) -> list[dict[int, float]]:
@@ -239,6 +249,9 @@ def danger_signs(text: str, category: str | None) -> list[str]:
     return [sign for sign in DANGERS if sign in found]
 
 
+ADVICE = re.compile(r"\b(?:remind(?:er|ed)?|explain(?:ed)?|counsell?ing|counsell?ed)\b|ஆலோசனை|நினைவூட்ட|समझाया|सलाह", re.I)
+
+
 def affirmative_terms(text: str, vocabulary: dict, strict: bool) -> set[str]:
     selected = set()
     for match, value, _ in matches(text, vocabulary):
@@ -248,6 +261,8 @@ def affirmative_terms(text: str, vocabulary: dict, strict: bool) -> set[str]:
             before = TOKEN_RE.findall(prefix)[-3:]
             after = TOKEN_RE.findall(suffix)[:3]
             if NEGATION.intersection(before + after):
+                continue
+            if vocabulary is SERVICES and ADVICE.search(prefix + " " + suffix):
                 continue
         selected.add(value)
     return selected
@@ -265,6 +280,12 @@ def choose_activity(text: str, category: str | None, services: set[str], *, stri
             for match, _, _ in matches(text, followup)
         ):
             explicit.discard("follow_up")
+    if strict and "immunisation" in explicit and any(
+        re.search(r"\b(?:vaccination|immunisation|immunization|vaccine)\s+schedule\b", clause)
+        and ADVICE.search(clause)
+        for clause in re.split(r"[.!?;]", text)
+    ):
+        return "counselling"
     if "counselling" in explicit:
         return "counselling"
     if services & VACCINES:
