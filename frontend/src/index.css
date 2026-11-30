@@ -214,7 +214,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--color-brand); 
   .app-nav { position: sticky; top: 0; bottom: auto; align-self: start; grid-auto-flow: row; grid-auto-rows: min-content; gap: 6px; min-height: 70vh; border-top: 0; border-inline-end: 1px solid var(--color-line); padding: 20px 12px; background: transparent; }
   .app-nav button { flex-direction: row; justify-content: flex-start; text-align: start; gap: 8px; padding: 6px; font-size: .875rem; }
   .app-nav button[aria-current="page"] { background: var(--color-soft); }
-  .app-nav .nav-mic { order: 1; justify-self: stretch; margin: 12px 0 0; width: auto; height: auto; border: 0; border-radius: var(--radius-control); padding: 8px 13px; }
+  .app-nav .nav-mic { justify-self: stretch; margin: 12px 0 0; width: auto; height: auto; border: 0; border-radius: var(--radius-control); padding: 8px 13px; }
   .app-nav .nav-mic span { display: inline; }
   .app-nav .nav-mic:hover { background: var(--color-deep); }
 }

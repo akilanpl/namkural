@@ -159,3 +159,8 @@ confirm a care draft. No capture or synthesis configuration was changed.
 - Translate new interface labels through the existing language dictionaries. Use platform fonts for Tamil and Devanagari.
 - Use measured audio level for waveform bars. The listening panel shows status and controls when the provider supplies no audio-level data.
 - Keep deterministic safety wording and existing review and persistence flows.
+
+## Hackathon release
+
+- Keep the default port and one-container architecture. Verify with a clean committed clone, empty provider configuration, and dedicated Compose volume.
+- Keep desktop navigation in DOM order so keyboard focus follows the visible buttons.

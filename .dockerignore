@@ -27,3 +27,12 @@ bench/audio/
 **/coverage/
 **/.coverage
 **/*.log
+**/recordings/
+**/*.webm
+**/*.wav
+**/*.m4a
+**/*.ogg
+**/*.mp3
+**/*.db-journal
+**/*.sqlite-journal
+**/*.sqlite3-journal

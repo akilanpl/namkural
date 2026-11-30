@@ -50,3 +50,29 @@ If Docker fails to connect, start the daemon or Docker Desktop. If the build fai
 A fresh launch opens the voice workspace with a fictional ASHA account active. Open the avatar to view the profile or choose **Switch account / sign out** to see the demo login. The form is prefilled with worker ID `ASHA-TN-DEMO-014` and PIN `0140`. This browser-only demo gate has no server-side authentication and does not protect API access. The PIN is never stored by the app.
 
 Profile details are fictional and masked until explicitly revealed. Workspace activity is read from SQLite and reflects shared totals for all records, without worker-level attribution.
+
+## Hackathon Submission Readiness
+
+Run `docker compose up --build` from the repository root and open
+[localhost:8000](http://localhost:8000/). No `.env`, external credentials, or external
+database are needed. All external API integrations are optional. Try typed **Demo**
+first for a complete keyless visit, from clarification and editable review through an
+explicit save. Tamil/Tanglish, Hindi/Hinglish, and English are supported.
+
+- **Voice and review:** Record a household visit, resolve ambiguous beneficiaries, correct
+  the transcript or visit draft, and confirm before saving.
+- **Care workspace:** Review, complete, reschedule, or cancel follow-ups. Track referrals
+  and record medicine-kit movements. The fictional worker profile includes shared workspace totals.
+- **Architecture:** React and TypeScript provide the interface. One FastAPI container
+  serves the production frontend and API, and SQLite keeps records on the named `/data`
+  volume. Built-in rules remain authoritative when optional Groq extraction is enabled.
+- **Provider setup:** Sarvam transcription and playback use the optional `SARVAM_API_KEY`.
+  Enable optional Groq extraction with `GROQ_API_KEY` and `LLM_PROVIDER=groq`.
+  With no keys, the app uses rules and offers browser speech when supported. Typed
+  Demo and text responses work without a speech service.
+
+This submission uses synthetic records and demo-only account controls. It is not a
+clinical decision tool or a production patient-record system.
+
+See the [hackathon compliance evidence](docs/HACKATHON_COMPLIANCE.md) and
+[dialogue state machine audit](docs/STATE_MACHINE_AUDIT.md).

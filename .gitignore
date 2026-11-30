@@ -28,3 +28,15 @@ venv/
 *.log
 .coverage
 coverage/
+
+# Local release evidence and microphone recordings.
+artifacts/
+recordings/
+*.webm
+*.wav
+*.m4a
+*.ogg
+*.mp3
+*.db-journal
+*.sqlite-journal
+*.sqlite3-journal
