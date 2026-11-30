@@ -1,3 +1,4 @@
+import { BeneficiaryDetails } from './BeneficiaryPicker'
 import type { Snapshot } from '../dialogue/controller'
 import type { Event } from '../dialogue/types'
 import { format } from '../i18n/format'
@@ -14,6 +15,7 @@ export function ConversationScreen({ snapshot, dispatch, onMic, onFinish, onCanc
   const { state, listening, processingAudio, speaking, extracting, line, level } = snapshot
   const t = strings[state.lang]
   const draft = state.queue[0]
+  const person = state.beneficiaries.find(p => p.id === draft?.beneficiary_id)
   const busy = extracting || state.phase === 'interpreting' || state.phase === 'saving'
   const controlsBusy = listening || processingAudio || speaking || busy
   const confirming = state.phase === "confirming"
@@ -25,6 +27,7 @@ export function ConversationScreen({ snapshot, dispatch, onMic, onFinish, onCanc
     <SpeechBubble lines={state.lines.length ? state.lines : busy && !extracting ? [t.thinking] : []} line={line} />
     {identityChoices && <Chips state={state} dispatch={dispatch} />}
     {!confirming && <TranscriptReview snapshot={snapshot} dispatch={dispatch} />}
+    {person && <BeneficiaryDetails person={person} lang={state.lang} />}
     {draft && <>
       <h2 className="section-title">{t.understandingTitle}</h2>
       <DangerBanner signs={draft.danger_signs} lang={state.lang} />

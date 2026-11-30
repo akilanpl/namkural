@@ -1,3 +1,4 @@
+import { BeneficiaryPicker } from './BeneficiaryPicker'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../api/client'
@@ -34,7 +35,6 @@ export function CareWorkspace({ mode, lang, people, today, onSaved }: {
   const [items, setItems] = useState<KitItem[] | null>(null)
   const [history, setHistory] = useState<{ id: number; rows: Movement[] } | null>(null)
   const [programme, setProgramme] = useState<Programme | ''>('')
-  const [search, setSearch] = useState('')
   const [person, setPerson] = useState<Beneficiary | null>(null)
   const [draft, setDraft] = useState<CareDraft | null>(null)
   const [message, setMessage] = useState<'error' | 'saved' | 'insufficient' | null>(null)
@@ -76,10 +76,6 @@ export function CareWorkspace({ mode, lang, people, today, onSaved }: {
 
   const date = (iso: string) => dateText(iso, lang)
   const who = (name: string, spouse: string | null | undefined) => [name, spouse].filter(Boolean).join(' · ')
-  const normalizedSearch = search.normalize('NFC').trim().toLowerCase()
-  const matches = normalizedSearch.length >= 2 ? people.filter(p => [p.name, ...p.aliases]
-    .some(alias => alias.normalize('NFC').toLowerCase().includes(normalizedSearch))).slice(0, 8) : []
-
   const [view, setView] = useState<'work' | 'referrals'>('work')
   return <section className="care-workspace">
     <h2>{mode === 'kit' ? t.kitTitle : view === 'referrals' ? t.referrals : t.title}</h2>
@@ -88,7 +84,7 @@ export function CareWorkspace({ mode, lang, people, today, onSaved }: {
       <button type="button" className={button} aria-pressed={view === 'referrals'} onClick={() => setView('referrals')}>{t.referrals}</button>
     </div>}
     {message && <p role="status">{t[message]}</p>}
-    {draft ? <CarePanel draft={draft} lang={lang} busy={saving}
+    {draft ? <CarePanel draft={draft} lang={lang} people={people} busy={saving}
       onAnswer={answer => { if (answer.approved) void save() }} onClose={() => setDraft(null)} /> : mode === 'timeline' ? <>
       {view === "work" && <><label className="care-filter">{t.programme}
         <select className={field} value={programme} onChange={event => setProgramme(event.target.value as Programme | '')}>
@@ -133,9 +129,7 @@ export function CareWorkspace({ mode, lang, people, today, onSaved }: {
       {view === "referrals" && <section className="care-records">
         <details className={card}>
           <summary className="min-h-12 py-3">{t.addReferral}</summary>
-          <label>{t.search}<input className={field} type="search" value={search} onChange={event => { setSearch(event.target.value); setPerson(null) }} /></label>
-          {matches.map(p => <button key={p.id} type="button" className={button}
-            aria-pressed={person?.id === p.id} onClick={() => setPerson(p)}>{who(displayName(p, lang), p.husband_name)}</button>)}
+          <BeneficiaryPicker people={people} lang={lang} onPick={id => setPerson(people.find(p => p.id === id) ?? null)} />
           {person && <form className="space-y-2" onSubmit={event => {
             const read = values(event)
             review({ kind: 'referral_create', beneficiary_id: person.id, place: read('place') as Place,

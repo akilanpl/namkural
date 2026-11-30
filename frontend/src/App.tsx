@@ -57,7 +57,7 @@ export default function App() {
         onSignOut={() => changeSession(false)} onWork={() => navigate('followups')} onKit={() => navigate('kit')} /> : tab !== 'home' ? <CareWorkspace key={tab} mode={tab === 'followups' ? 'timeline' : 'kit'} lang={state.lang}
         people={state.beneficiaries} today={state.serverToday} onSaved={controller.refreshFollowups} /> : <>
         {snapshot.careResult && <p className="px-5 pt-4" role="status">{careStrings[state.lang][snapshot.careResult]}</p>}
-        {snapshot.care && <div className="px-5 pt-4"><CarePanel draft={snapshot.care} lang={state.lang}
+        {snapshot.care && <div className="px-5 pt-4"><CarePanel draft={snapshot.care} lang={state.lang} people={state.beneficiaries} onWork={() => { controller.clearCare(); navigate("followups") }} onChangeBeneficiary={controller.changeCareBeneficiary}
           busy={snapshot.careBusy || snapshot.speaking || snapshot.listening || snapshot.processingAudio}
           onAnswer={answer => void controller.careAnswer(answer)} onClose={controller.clearCare} /></div>}
         {state.phase === 'idle' || state.phase === 'error' ? <>

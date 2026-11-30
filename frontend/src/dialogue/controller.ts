@@ -141,6 +141,13 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
     void api.followups().then(followups => update({ followups })).catch(() => {})
   }
 
+  let pendingCare: CareDraft[] = []
+
+  function advanceCare() {
+    const next = pendingCare.shift()
+    if (next) showCare(next)
+  }
+
   function showCare(draft: CareDraft) {
     update({ care: draft, careResult: null })
     const lang = snapshot.state.lang
@@ -158,6 +165,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
     const text = answer.text?.trim() ?? ''
     if (no.test(text)) {
       update({ care: null, careResult: null })
+      advanceCare()
       return
     }
     update({ careBusy: true, careResult: null })
@@ -168,6 +176,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
         await careApi.save(draft.action)
         update({ care: null, careResult: 'saved' })
         refreshFollowups()
+        advanceCare()
       } else {
         showCare(draft)
       }
@@ -257,6 +266,7 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
             update({ line: null, speaking: false })
             if (remote && failuresBefore === cloudFailures) recordCloudSuccess()
             if (!provider.hasVoice(lang) && !snapshot.state.notice) dispatch({ type: 'NOTICE', notice: 'noVoice' })
+            if (snapshot.state.phase === 'saved' && !snapshot.care) advanceCare()
             if (microphoneStarted && !completeTurns) gap = setTimeout(() => dispatch({ type: 'TTS_DONE' }), 300)
           },
         })
@@ -281,9 +291,10 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
           if (request === interpretation && !extraction?.signal.aborted) {
             extraction = undefined
             update({ extracting: false })
+            if (!effect.context && completeTurns && (!corrected || response.care_queue)) pendingCare = response.care_queue?.slice() ?? []
             if (response.care && completeTurns) {
               dispatch({ type: 'CANCEL_AUDIO' })
-              showCare(response.care)
+              showCare(pendingCare.shift() ?? response.care)
               return
             }
             if (!effect.context) update({ engine: response.engine, groqFallback:
@@ -351,10 +362,17 @@ export function createController(stt: SttProvider = browserStt(), tts: TtsProvid
     },
     careAnswer,
     refreshFollowups,
+    changeCareBeneficiary() {
+      const draft = snapshot.care
+      if (!draft?.action.beneficiary_id || snapshot.careBusy || snapshot.speaking) return
+      showCare({ ...draft, field: 'beneficiary', choices: [], subject: undefined, previous_due: undefined,
+        action: { ...draft.action, id: null, beneficiary_id: null } })
+    },
     clearCare() {
       if (snapshot.careBusy) return
       stopAudio()
       update({ care: null, careResult: null })
+      advanceCare()
     },
     mic() {
       if (snapshot.careBusy) return

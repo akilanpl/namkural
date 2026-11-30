@@ -53,3 +53,18 @@ it('offers the filtered clarification choices without displaying a save button',
   expect(markup).toContain('Lakshmi · Selvam')
   expect(markup).not.toContain('Confirm update')
 })
+
+it('labels a reminder as creation and offers the timeline for an unmatched completion', () => {
+  const handlers = { onAnswer: vi.fn(), onClose: vi.fn(), onWork: vi.fn() }
+  const reminder = renderToStaticMarkup(<CarePanel draft={{
+    action: { kind: 'followup_create', idempotency_key: 'create' }, field: 'beneficiary', choices: [],
+  }} lang="en" busy={false} {...handlers} />)
+  expect(reminder).toContain('Create follow-up')
+  expect(reminder).not.toContain('Mark completed')
+  const completion = renderToStaticMarkup(<CarePanel draft={{
+    action: { kind: 'followup_complete', idempotency_key: 'complete' }, field: 'task', choices: [],
+  }} lang="en" busy={false} {...handlers} />)
+  expect(completion).toContain('Mark completed')
+  expect(completion).toContain('No matching pending record')
+  expect(completion).toContain("Today&#x27;s work")
+})

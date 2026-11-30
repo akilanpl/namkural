@@ -53,5 +53,5 @@ export function careSummary(draft: CareDraft, lang: Lang): string {
   const t = careStrings[lang]
   const a = draft.action
   return [t[a.kind], draft.subject ?? a.name, a.quantity, a.unit, a.place && placeLabels[lang][a.place],
-    a.due && dateText(a.due, lang), a.clinician, a.status && t[a.status]].filter(Boolean).join(' · ')
+    draft.previous_due && a.due ? dateText(draft.previous_due, lang) + " → " + dateText(a.due, lang) : a.due && dateText(a.due, lang), a.clinician, a.status && t[a.status]].filter(Boolean).join(' · ')
 }

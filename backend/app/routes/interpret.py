@@ -1,4 +1,5 @@
 from datetime import datetime
+import re
 
 import httpx
 from fastapi import APIRouter, Depends, Request, Response
@@ -57,14 +58,43 @@ async def interpret(payload: InterpretRequest, request: Request, response: Respo
                     client: httpx.AsyncClient = Depends(outbound_client)):
     clock = datetime.now(IST)
     today, _ = request_clock(clock, payload.today)
+    transcript = payload.transcript
+    segments = re.split(r"(?:;|[.!]\s+)(?:\s*also\b\s*|\s*தனியாக\s*)", transcript, flags=re.IGNORECASE) if payload.care_actions and payload.context is None else [transcript]
     with request_connection(request) as conn:
         people = list_beneficiaries(conn)
-        preview = voice_action(conn, payload.transcript, today, people) if payload.care_actions and payload.context is None else None
-    if preview:
-        return {"intent": "care_action", "care": preview, "drafts": [], "warnings": [],
+        primary = segments[0]
+        result = interpret_turn(primary, payload.language, people, today, payload.context, explicit_identity=payload.explicit_identity)
+        care = []
+        if payload.care_actions and payload.context is None:
+            for index, segment in enumerate(segments):
+                preview = voice_action(conn, segment, today, people)
+                if not preview:
+                    # An explicit separator is only consumed for recognized care commands.
+                    if index:
+                        primary += ". " + segment
+                    continue
+                substantive = index == 0 and any(
+                    d.category or d.gestation_or_age_months is not None or d.danger_signs
+                    for d in result.drafts
+                )
+                if not substantive:
+                    action = preview["action"]
+                    linked = action["kind"] == "followup_create" and any(
+                        d.beneficiary_id is not None and d.beneficiary_id == action["beneficiary_id"]
+                        and d.next_visit_date is not None and d.next_visit_date.isoformat() == action["due"]
+                        and d.next_visit_place == action["place"]
+                        for d in result.drafts
+                    )
+                    if not linked:
+                        care.append(preview)
+                    if index == 0:
+                        primary = ""
+            if primary != segments[0]:
+                result = interpret_turn(primary, payload.language, people, today, explicit_identity=payload.explicit_identity)
+    if care and not result.drafts:
+        return {"intent": "care_action", "care": care[0], "care_queue": care, "drafts": [], "warnings": [],
                 "engine": "rules", "today": today, "command": None, "correction_field": None,
                 "answered": False, "llm": meta(fallback_reason="skipped")}
-    result = interpret_turn(payload.transcript, payload.language, people, today, payload.context, explicit_identity=payload.explicit_identity)
     if payload.context is None and payload.transcript_corrected:
         for draft in result.drafts:
             draft.field_provenance = dict.fromkeys(draft.field_provenance, "user_corrected")
@@ -77,7 +107,7 @@ async def interpret(payload: InterpretRequest, request: Request, response: Respo
     elif not config.groq_enabled:
         llm = meta(fallback_reason="rules_selected")
     else:
-        proposals, llm = await propose(client, request, config, payload.transcript, payload.language)
+        proposals, llm = await propose(client, request, config, primary, payload.language)
         if proposals:
             drafts, contributed = merge_structured(result.drafts, proposals, today)
             if contributed:
@@ -88,6 +118,8 @@ async def interpret(payload: InterpretRequest, request: Request, response: Respo
             else:
                 llm["fallback_reason"] = "no_grounded_enrichment"
     result_body = {**result.model_dump(), "engine": engine, "today": today, "llm": llm}
+    if care:
+        result_body["care_queue"] = care
     if result.intent == "confirm_yes":
         confirmation = issue_confirmation(request, payload.context, payload.language, clock)
         if confirmation:

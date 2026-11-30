@@ -45,6 +45,7 @@ export interface Interpretation {
   answered: boolean
   confirmation_token?: string
   confirmation_error?: NonNullable<ValidationBody['error']>
+  care_queue?: CareDraft[]
   care?: CareDraft
   llm?: { used: boolean; model: string | null; latency_ms: number | null; fallback_reason: string | null }
 }

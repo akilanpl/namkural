@@ -284,7 +284,9 @@ def preview(conn, action, people, preferred_ids=None):
         person = next((p for p in people if p["id"] == action.beneficiary_id), None)
         who = " · ".join(filter(None, (person["name"], person["husband_name"]))) if person else None
         item = conn.execute("SELECT name,unit,batch FROM kit_items WHERE id=?", (action.id,)).fetchone() if action.kind in MOVES and action.id else None
+        previous = conn.execute("SELECT due_date FROM followups WHERE id=?", (action.id,)).fetchone() if action.kind == "followup_reschedule" and action.id else None
         return {"action": action.model_dump(mode="json"), "field": field, "choices": choices or [],
+                "previous_due": previous["due_date"] if previous else None,
                 "subject": " · ".join(filter(None, (item["name"], item["unit"], item["batch"]))) if item else who}
 
     if action.kind in MOVES:
@@ -306,7 +308,7 @@ def preview(conn, action, people, preferred_ids=None):
         return result("facility")
     if action.kind in {"followup_create", "followup_reschedule"} and action.due is None:
         return result("date")
-    if action.kind in {"followup_complete", "followup_reschedule", "referral_status"} and action.id is None:
+    if action.kind in {"followup_complete", "followup_reschedule", "followup_cancel", "referral_status"} and action.id is None:
         if action.kind == "referral_status":
             rows = list(conn.execute("""SELECT id, expected_on AS due_date, destination AS place
                 FROM referrals WHERE beneficiary_id=? AND status IN ('pending','unknown','not_attended')
@@ -396,11 +398,13 @@ def voice_action(conn, transcript, today, people):
     place = place_from(text)
     clinician = None
     if kind is None and not visit:
-        if not negated and re.search(r"\b(?:reschedule|change pannu|change to|move to)\b|தேதியை மாற்று", text) and (followup or place):
+        if not negated and re.search(r"\b(?:reschedule|change|move)\b|தேதியை மாற்று", text) and (followup or place):
             kind = "followup_reschedule"
-        elif not negated and re.search(r"\b(?:remind|reminder)\b|நினைவூட்டு", text):
+        elif not negated and followup and re.search(r"\b(?:cancel|cancelled)\b|ரத்து", text):
+            kind = "followup_cancel"
+        elif not negated and re.search(r"\b(?:remind|reminder|schedule)\b|நினைவூட்டு", text):
             kind = "followup_create"
-        elif not negated and followup and re.search(r"\b(?:completed|mudichitten|mudichen)\b|முடித்தேன்|முடிச்சிட்டேன்", text):
+        elif not negated and followup and re.search(r"\b(?:completed|done|mudichitten|mudichen)\b|முடித்தேன்|முடிச்சிட்டேன்", text):
             kind = "followup_complete"
         elif place and (re.search(r"\b(?:did not attend|did not go)\b", text) or (not negated and re.search(r"\b(?:poittanga|went|attended)\b|சென்றார்|போயிட்டாங்க", text))):
             kind = "referral_status"

@@ -13,7 +13,7 @@ export type CareAction = {
 }
 export type CareField = 'beneficiary' | 'task' | 'item' | 'date' | 'facility' | 'quantity' | 'note'
 export type CareDraft = {
-  action: CareAction; field: CareField | null; choices: { id: number; label: string }[]; subject?: string | null
+  action: CareAction; field: CareField | null; choices: { id: number; label: string }[]; subject?: string | null; previous_due?: string | null
 }
 export type Referral = {
   id: number; beneficiary_id: number; beneficiary_name: string; husband_name: string | null; destination: Place
