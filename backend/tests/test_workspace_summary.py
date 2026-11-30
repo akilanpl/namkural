@@ -4,7 +4,7 @@ from app.config import IST
 from app.db import connect
 
 
-def test_summary_matches_database_and_reports_empty_inventory(client):
+def test_summary_matches_database_and_reports_demo_inventory(client):
     response = client.get("/api/workspace-summary")
     assert response.status_code == 200
     with connect(client.app.state.db_path) as conn:
@@ -20,6 +20,6 @@ def test_summary_matches_database_and_reports_empty_inventory(client):
             "referrals": 0,
             "attended": 0,
             "referral_pending": 0,
-            "kit": 0,
-            "low": 0,
+            "kit": 3,
+            "low": 1,
         }

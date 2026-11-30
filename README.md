@@ -76,3 +76,7 @@ clinical decision tool or a production patient-record system.
 
 See the [hackathon compliance evidence](docs/HACKATHON_COMPLIANCE.md) and
 [dialogue state machine audit](docs/STATE_MACHINE_AUDIT.md).
+
+A fresh database starts with three **DEMO** Medicine Kit entries: ORS sachets,
+iron and folic acid tablets, and digital thermometers. The quantities are
+synthetic opening stock. Existing databases keep their inventory.

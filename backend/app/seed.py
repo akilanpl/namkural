@@ -32,6 +32,35 @@ VISITS = (
     (3, -2, "follow_up", "", 1, "open"),
 )
 
+KIT_SAMPLES = (
+    ("ORS sachets", "sachets", 10, 30),
+    ("Iron and folic acid tablets", "tablets", 20, 60),
+    ("Digital thermometers", "units", 3, 2),
+)
+
+
+def seed_kit(conn: sqlite3.Connection, today: date) -> None:
+    if conn.execute("SELECT 1 FROM kit_items LIMIT 1").fetchone():
+        return
+
+    timestamp = datetime.combine(today, time(10), IST).isoformat()
+    for number, (name, unit, threshold, quantity) in enumerate(KIT_SAMPLES, 1):
+        item_id = conn.execute(
+            "INSERT INTO kit_items (name, unit, threshold, batch) VALUES (?, ?, ?, 'DEMO')",
+            (name, unit, threshold),
+        ).lastrowid
+        key = f"seed-kit-receipt-{number}"
+        event_id = conn.execute(
+            """INSERT INTO care_events (idempotency_key, fingerprint, kind, entity_id, after_state, created_at)
+               VALUES (?, ?, 'received', ?, ?, ?)""",
+            (key, key, item_id, json.dumps({"id": item_id}), timestamp),
+        ).lastrowid
+        conn.execute(
+            """INSERT INTO stock_movements (item_id, event_id, kind, quantity, moved_on, note)
+               VALUES (?, ?, 'received', ?, ?, 'Sample opening stock')""",
+            (item_id, event_id, quantity, today.isoformat()),
+        )
+
 
 def seed(conn: sqlite3.Connection, today: date) -> None:
     if conn.execute("SELECT 1 FROM beneficiaries LIMIT 1").fetchone():
@@ -65,3 +94,5 @@ def seed(conn: sqlite3.Connection, today: date) -> None:
             (visit_id, person, due.isoformat(), status,
              json.dumps(compute_reminders(due, visit_time, filter_past=False)), done_at),
         )
+
+    seed_kit(conn, today)

@@ -103,21 +103,20 @@ def test_referral_without_date_has_no_task_and_idempotent_retry(client):
 
 
 def test_inventory_receipt_issue_adjustment_discard_and_threshold(client):
-    assert client.get("/api/care/kit").json() == []
     item = apply(client, action("kit_item", name="ORS", unit="packets", threshold=15))["id"]
     received = interpret(client, "PHC-la irundhu twenty ORS packets vandhuchu.")["care"]
     assert received["field"] is None and received["action"]["quantity"] == 20
     assert client.post("/api/care/actions", json={"action": received["action"], "now": NOW}).status_code == 409
-    assert client.get("/api/care/kit").json()[0]["balance"] == 0
+    assert next(row for row in client.get("/api/care/kit").json() if row["id"] == item)["balance"] == 0
     apply(client, received["action"])
     assert apply(client, received["action"], 200)["duplicate"]
     issued = interpret(client, "Innikki five ORS packets issue panninen.")["care"]
     assert issued["action"]["id"] == item
     apply(client, issued["action"])
-    assert not client.get("/api/care/kit").json()[0]["low"]
+    assert not next(row for row in client.get("/api/care/kit").json() if row["id"] == item)["low"]
     apply(client, action("adjusted", id=item, quantity=-2, note="Count correction"))
     apply(client, action("discarded", id=item, quantity=1, note="Packet damaged"))
-    summary, = client.get("/api/care/kit").json()
+    summary = next(row for row in client.get("/api/care/kit").json() if row["id"] == item)
     assert summary["balance"] == 12 and summary["low"]
     assert len(client.get(f"/api/care/kit/{item}/movements").json()) == 4
     for draft, error in [
@@ -201,7 +200,7 @@ def test_tokens_reject_changed_action_and_stale_stock_balance(client):
     apply(client, action("received", id=item, quantity=2))
     stale = client.post("/api/care/actions", json={"action": draft, "confirmation_token": token, "now": NOW})
     assert stale.json()["error"]["code"] == "confirmation_mismatch"
-    assert client.get("/api/care/kit").json()[0]["balance"] == 2
+    assert next(row for row in client.get("/api/care/kit").json() if row["id"] == item)["balance"] == 2
 
 
 def test_pending_task_can_be_selected_by_spoken_date(client):
@@ -211,3 +210,24 @@ def test_pending_task_can_be_selected_by_spoken_date(client):
     assert draft["field"] == "task"
     selected = resolve(client, draft, text="வர செவ்வாய்")
     assert selected["field"] is None and selected["action"]["id"] == first["id"]
+
+
+def test_demo_kit_keeps_stock_movements_after_restart(client, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    rows = client.get("/api/care/kit").json()
+    assert {row["name"]: (row["balance"], row["low"], row["batch"]) for row in rows} == {
+        "ORS sachets": (30, False, "DEMO"),
+        "Iron and folic acid tablets": (60, False, "DEMO"),
+        "Digital thermometers": (2, True, "DEMO"),
+    }
+    ors = next(row for row in rows if row["name"] == "ORS sachets")
+    apply(client, action("issued", id=ors["id"], quantity=1))
+    with TestClient(create_app(data_dir=tmp_path)) as restarted:
+        after = restarted.get("/api/care/kit").json()
+        assert len(after) == 3
+        assert next(row for row in after if row["id"] == ors["id"])["balance"] == 29
+        ledger = restarted.get(f"/api/care/kit/{ors['id']}/movements").json()
+        assert [(row["kind"], row["quantity"]) for row in ledger] == [("issued", 1), ("received", 30)]
