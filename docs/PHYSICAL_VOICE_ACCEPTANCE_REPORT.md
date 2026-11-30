@@ -127,3 +127,53 @@ Rules, explicit_identity=true and care_actions=true. The app returned record_vis
 Physical Sarvam STT 152, interpretation 153 and TTS 155 returned HTTP 200. No save observed.
 Exact transcript: Priya வீட்டுக்குப் போனேன். Baby நல்லா இருக்கு. அம்மா கூட பேசினேன்.
 Rules, explicit_identity=true and care_actions=true. Selected Priya ID 3, newborn from the register. The two observations remained in source text. No activity, age, service, diagnosis or danger sign was invented. The only missing field was activity. Chrome asked the neutral activity question.
+
+## Post-repair physical retests
+
+All eight initially failed cases were physically repeated on `0b61af4f518d78e26a247bff0140ba0e197bd61e` at localhost:18014, using the separate `namkural-physical-retest-0b61af4_namkural_data` volume. Sarvam complete STT, rules interpretation and Sarvam TTS returned HTTP 200 in these retests. No save was observed. Six passed all exercised expectations (02, 03, 07, 09, 10, 14). Two were partial failures: 01 fixed next month and preserved it through spouse selection, but a new transcript said the BP check needed to be done and the draft still recorded it as delivered. 13 used Hindi mode and correctly produced counselling, with no vaccine service, but the new mixed-script phrase lost the unmatched name Meena.
+
+The follow-on fix grounds planned BP and normal-BP statements as source observations, without inferring a performed service. It also retains an unmatched name in the Devanagari household construction, without linking it to the different name Meenakshi. Both exact retest inputs pass the new automated replays. Neither follow-on fix has been physically repeated on the final commit. Full final suites: **419 backend, 111 frontend**. TypeScript and production build passed. No new schema, provider or persistence change. Clean keyless Docker startup, protected save/replay and restart persistence passed on the first repair commit. Physical mic transport is verified for the observed recordings; human audio quality was not independently assessed.
+
+
+### Patched physical retest · Test 01
+PASS for calendar date and identity retention; separate STT and service-grounding discrepancy.
+STT 24/30 and interpret 25/31 returned HTTP 200. No save observed.
+Initial exact transcript: Lakshmi வீட்டுக்கு போனேன். அவளுக்கு 5 months pregnancy. இன்னைக்கு BP check பண்ணனும். BP normal-ஆ இருக்கு. Next month திரும்ப visit பண்ணனும்.
+Both Lakshmi IDs [1,2] offered. Date 2026-12-30 and five months extracted. Clarification “செல்வம் மனைவி.” selected ID 2 and preserved the date.
+STT rendered intended performed wording as “பண்ணனும்” (needs to be done); the draft still listed bp_check. Do not treat this as a pass for performed-versus-planned service grounding.
+
+### Patched physical retest · Test 02 · PASS
+Build 0b61af4f518d78e26a247bff0140ba0e197bd61e, localhost:18014, isolated synthetic database.
+Sarvam complete STT 17, interpretation 18, and TTS 20 returned HTTP 200. No save request.
+Exact transcript: இன்னைக்கு Priya-வோட home visit பண்ணினேன். Baby-க்கு 3 months ஆகுது. Exclusive breast feeding பத்தி counseling கொடுத்தேன். Baby weight 5 kg. Next visit 2 weeks-ல.
+Exact same received text as the failed baseline case. Rules-mode interpretation with explicit_identity and care_actions true returned Priya ID 3, reported age 3 months, counselling, next date 2026-12-14, missing=[]. The editable UI showed the date and reached confirmation.
+
+### Patched physical retest · Test 03 · PASS
+Sarvam STT 66, interpretation 67 and TTS 69 returned HTTP 200. No save observed.
+Exact transcript: இன்னைக்கு Priya-வோட home visit பண்ணினேன். Baby-க்கு 3 months ஆகுது. Exclusive breast feeding பற்றி counseling கொடுத்தேன். Baby weight 5 kg. Next visit 2 weeks-ல.
+The patched draft returned Priya ID 3, three months, counselling, and next date 2026-12-14.
+
+### Patched physical retest · Test 07 · PASS
+Sarvam STT 36, interpretation 37 and TTS 39 returned HTTP 200. No save observed.
+Exact transcript: இன்னைக்கு Ranjitha வீட்டுக்கு போனேன். அவளுக்கு health counseling கொடுத்தேன்.
+The patched rules draft preserved Ranjitha as the spoken mention, beneficiary ID null, no invented candidate, counselling retained. Chrome displayed “Ranjitha என்ற பெயர் பதிவேட்டில் பொருந்தவில்லை. பெயரைச் சரிபாருங்கள் அல்லது தேடுங்கள்.”
+
+### Patched physical retest · Test 09 · PASS
+Sarvam STT 60, interpretation 61 and TTS 63 returned HTTP 200. No save observed.
+Exact transcript: Anitha-க்கு 5 months pregnancy, actually 7 months-னு சொன்னாங்க. Next week visit.
+The rules draft named Anitha, kept beneficiary ID null, left duration null, flagged gestation_or_age_months and retained the date 2026-12-07.
+
+### Patched physical retest · Test 10 · PASS
+Sarvam STT 54, interpretation 55 and TTS 57 returned HTTP 200. No save observed.
+Exact transcript: Revathi வீட்டுக்கு போனேன். அவள் pregnant 6 months. சாப்பாடு நல்லா சாப்பிடுறாங்க. ஆனா கொஞ்சம் tired-ஆ இருக்காங்க. BP check பண்ணோம். Normal. Iron tablets regular-ஆ எடுக்க remind பண்ணினேன். 10 days கழிச்சு follow-up.
+The rules draft retained Revathi as an unresolved name, pregnancy duration six months, BP check only, and 2026-12-10. The iron-tablet reminder, normal BP, eating and tiredness remained in source text.
+
+### Patched physical retest · Test 13 · FAIL (spoken name)
+Sarvam STT 48, interpretation 49, and TTS 51 returned HTTP 200. The interpretation request used hi. No save observed.
+Exact transcript: आज Meena के घर visit किया। Baby 4 months के हैं। Mother को vaccination schedule के बारे में explain किया। Next visit after 1 week.
+The draft correctly classified counselling, returned no vaccine services, and retained four months and 2026-12-07. It did not invent a beneficiary ID, but beneficiary_mention was null, so the new Devanagari household construction did not retain Meena.
+
+### Patched physical retest · Test 14 · PASS
+Sarvam complete STT 42, interpretation 43 and TTS 45 returned HTTP 200. No save observed.
+Exact transcript: Lakshmi-யோட previous follow-up complete ஆகிடுச்சு.
+The same baseline transcript now returns care_action / followup_complete, zero visit drafts, null beneficiary ID, and exactly candidates [1,2]. No task was completed.

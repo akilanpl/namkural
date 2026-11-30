@@ -91,6 +91,7 @@ def spoken_mention(text: str, people: list, found: list) -> str | None:
         r"\b([a-z][a-z]+)(?:-?(?:வோட|யோட|வுடன்|யுடன்|வுடைய|யுடைய))?\s+வீட்ட[ுி][^\s]*",
         r"\b([a-z][a-z]+)-(?:க்கு|வுக்கு|யுக்கு)\s+(?=[0-9]|pregnan)",
         r"\b([a-z][a-z]+)(?:-|\s+)ke\s+ghar\s+visit\b",
+        r"([a-z][a-z]+|[\u0904-\u0963]+)\s+के\s+घर\s+(?:visit\b|गया|गई)",
     ):
         hit = re.search(pattern, text, re.I)
         if hit and hit[1].casefold() not in {"her", "his", "their", "my", "the", "today", "visited", "innaiku"}:
@@ -252,6 +253,12 @@ def danger_signs(text: str, category: str | None) -> list[str]:
 ADVICE = re.compile(r"\b(?:remind(?:er|ed)?|explain(?:ed)?|counsell?ing|counsell?ed)\b|ஆலோசனை|நினைவூட்ட|समझाया|सलाह", re.I)
 
 
+PLANNED_SERVICE = re.compile(
+    r"\b(?:need(?:s)? to|should|will|planned|scheduled)\b|பண்ணனும்|பண்ணணும்|செய்ய வேண்டும்",
+    re.I,
+)
+
+
 def affirmative_terms(text: str, vocabulary: dict, strict: bool) -> set[str]:
     selected = set()
     for match, value, _ in matches(text, vocabulary):
@@ -262,7 +269,13 @@ def affirmative_terms(text: str, vocabulary: dict, strict: bool) -> set[str]:
             after = TOKEN_RE.findall(suffix)[:3]
             if NEGATION.intersection(before + after):
                 continue
-            if vocabulary is SERVICES and ADVICE.search(prefix + " " + suffix):
+            if vocabulary is SERVICES and (ADVICE.search(prefix + " " + suffix)
+                                           or PLANNED_SERVICE.search(prefix + " " + suffix)):
+                continue
+            # A status report is not evidence that the worker performed a BP check.
+            if vocabulary is SERVICES and value == "bp_check" and re.match(
+                r"\s*(?:is\s+)?normal\b|\s*சாதாரண", suffix, re.I
+            ):
                 continue
         selected.add(value)
     return selected

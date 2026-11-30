@@ -65,3 +65,19 @@ def test_physical_previous_followup_is_completion_not_visit(client):
 def test_next_calendar_month_clamps_short_month_and_rolls_year():
     assert find_dates("Next month", date(2026, 1, 31))[1] == date(2026, 2, 28)
     assert find_dates("அடுத்த மாதம்", date(2026, 12, 31))[1] == date(2027, 1, 31)
+
+
+def test_physical_retest_devanagari_household_retains_unmatched_meena(client):
+    text = "आज Meena के घर visit किया। Baby 4 months के हैं। Mother को vaccination schedule के बारे में explain किया। Next visit after 1 week."
+    draft, = interpret(client, text, "hi")["drafts"]
+    assert draft["beneficiary_mention"] == "Meena" and draft["beneficiary_id"] is None
+    assert draft["activity"] == "counselling" and not draft["services_given"]
+    assert draft["gestation_or_age_months"] == 4 and draft["next_visit_date"] == "2026-12-09"
+
+
+def test_physical_retest_planned_bp_is_not_a_delivered_service(client):
+    text = "Lakshmi வீட்டுக்கு போனேன். அவளுக்கு 5 months pregnancy. இன்னைக்கு BP check பண்ணனும். BP normal-ஆ இருக்கு. Next month திரும்ப visit பண்ணனும்."
+    draft, = interpret(client, text)["drafts"]
+    assert draft["services_given"] == []
+    assert draft["activity"] is None and draft["next_visit_date"] == "2027-01-02"
+    assert draft["source_text"] == text
