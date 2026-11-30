@@ -85,7 +85,7 @@ async def interpret(payload: InterpretRequest, request: Request, response: Respo
                 )
                 if not substantive:
                     action = preview["action"]
-                    linked = action["kind"] == "followup_create" and any(
+                    linked = index > 0 and action["kind"] == "followup_create" and any(
                         d.beneficiary_id is not None and d.beneficiary_id == action["beneficiary_id"]
                         and d.next_visit_date is not None and d.next_visit_date.isoformat() == action["due"]
                         and d.next_visit_place == action["place"]
@@ -97,6 +97,12 @@ async def interpret(payload: InterpretRequest, request: Request, response: Respo
                         primary = ""
             if primary != segments[0]:
                 result = interpret_turn(primary, payload.language, people, today, explicit_identity=payload.explicit_identity)
+    if (payload.care_actions and payload.context is None and not care
+            and re.search(r"\bfollow[ -]?up\s+update\b|தொடர் வருகையை புதுப்பி", normalize(transcript))
+            and not any(d.category or d.danger_signs or d.services_given for d in result.drafts)):
+        return {"intent": "unknown", "drafts": [], "warnings": ["care_intent_unclear"],
+                "engine": "rules", "today": today, "command": None, "correction_field": None,
+                "answered": False, "llm": meta(fallback_reason="skipped")}
     if care and not result.drafts:
         return {"intent": "care_action", "care": care[0], "care_queue": care, "drafts": [], "warnings": [],
                 "engine": "rules", "today": today, "command": None, "correction_field": None,

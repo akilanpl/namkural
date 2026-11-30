@@ -39,6 +39,7 @@ const common = {
   speechSilent: 'No speech was detected. Try again or use Demo.',
   noVoice: 'No voice for this language in this browser; showing text.',
   saveFailed: 'Could not save. Tap Yes to retry.',
+  careIntentUnclear: 'Say whether to create, complete, reschedule, or cancel the follow-up.',
   cloudAuthentication: 'The configured Sarvam credential was rejected. Check the local setup.',
   cloudInput: 'Sarvam could not process this input. Try a new recording or type the details.',
   cloudRateLimited: 'Sarvam is rate limited. Wait before trying again.',
@@ -83,6 +84,7 @@ export const strings = {
   en,
   ta: {
     ...common,
+    careIntentUnclear: 'தொடர் வருகையைச் சேர்க்கவா, முடிக்கவா, தேதியை மாற்றவா அல்லது ரத்து செய்யவா என்று சொல்லுங்கள்.',
     cloudAuthentication: 'சார்வம் சாவி ஏற்கப்படவில்லை. அமைப்பைச் சரிபாருங்கள்.',
     cloudInput: 'இந்த ஒலியைச் செயலாக்க முடியவில்லை. மீண்டும் பதிவு செய்யுங்கள் அல்லது தட்டச்சு செய்யுங்கள்.',
     cloudRateLimited: 'சார்வம் பயன்பாட்டு வரம்பு எட்டப்பட்டது. காத்திருந்து மீண்டும் முயலுங்கள்.',
@@ -146,6 +148,7 @@ export const strings = {
   },
   hi: {
     ...common,
+    careIntentUnclear: 'बताएँ कि फ़ॉलो-अप बनाना, पूरा करना, उसकी तारीख बदलना या रद्द करना है।',
     cloudAuthentication: 'Sarvam ने कुंजी अस्वीकार की। सेटअप जाँचें।',
     cloudInput: 'यह ऑडियो संसाधित नहीं हुआ। फिर रिकॉर्ड करें या टाइप करें।',
     cloudRateLimited: 'Sarvam की उपयोग सीमा पूरी हुई। कुछ देर बाद कोशिश करें।',

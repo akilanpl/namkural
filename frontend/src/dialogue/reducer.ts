@@ -177,6 +177,9 @@ export function reduce(state: State, event: Event): Transition {
       const response = event.response
       const next = { ...state, serverToday: response.today }
       if (state.phase === 'saving' || state.phase === 'saved') return result(state)
+      if (response.warnings.includes('care_intent_unclear')) return result({
+        ...next, phase: 'idle', listenMode: null, asking: null, demoOpen: true, notice: 'careIntentUnclear',
+      })
       switch (response.intent) {
         case 'record_visit':
           return state.listenMode === 'new_visit' && response.drafts.length

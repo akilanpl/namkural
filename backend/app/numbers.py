@@ -19,7 +19,7 @@ NUMBER_WORDS = (
 )
 WORDS = {word: value for value, group in enumerate(NUMBER_WORDS) for word in group.split()}
 UNITS = {
-    "month": "month months மாசம் மாதம் maasam masam maatham mahine mahina महीने महीना",
+    "month": "month months மாசம் மாதம் மாத maasam masam maatham mahine mahina महीने महीना",
     "week": "week weeks வாரம் வாரத்தில் வாரத்துல vaaram hafte hafta हफ्ते हफ्ता सप्ताह",
     "day": "day days நாள் நாளில் நாள்ல naal naalil din दिन",
 }

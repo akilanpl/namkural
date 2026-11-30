@@ -275,8 +275,11 @@ def extract(transcript: str, language: str, beneficiaries: list, today: date, *,
         explicit_category = category is not None
         months_values = [value for _, value, unit in quantities(text) if unit == "month" and value <= 60]
         months = months_values[0] if months_values else None
+        conflict = explicit_identity and len(set(months_values)) > 1
         if len(set(months_values)) > 1 and "multiple_month_values" not in warnings:
             warnings.append("multiple_month_values")
+        if conflict:
+            months = None
 
         person, name_confidence, ambiguous = resolve(people, found, text, category, months, explicit_identity)
         if person and category is None and not explicit_identity:
@@ -313,6 +316,8 @@ def extract(transcript: str, language: str, beneficiaries: list, today: date, *,
         ]
         if activity in FOLLOW_UP_ACTIVITIES and next_date is None:
             missing.append("next_visit_date")
+        if conflict:
+            missing.append("gestation_or_age_months")
         evidence = {}
         if explicit_identity:
             if mention:
@@ -333,7 +338,8 @@ def extract(transcript: str, language: str, beneficiaries: list, today: date, *,
         if mention:
             provenance["beneficiary"] = "rules"
         drafts.append(VisitDraft(
-            **fields, field_confidence=confidence, missing=missing, ambiguous=ambiguous, source_text=source, beneficiary_mention=mention, field_evidence=evidence, field_provenance=provenance
+            **fields, field_confidence=confidence, missing=missing, ambiguous=ambiguous, source_text=source, beneficiary_mention=mention, field_evidence=evidence, field_provenance=provenance,
+            field_conflicts=["gestation_or_age_months"] if conflict else []
         ))
     if not drafts:
         warnings.append("no_visit_content")
